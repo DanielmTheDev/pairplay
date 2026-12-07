@@ -77,6 +77,11 @@ export class Link {
     return this.room?.role === 'host'
   }
 
+  /** Both seats are taken by others: this visitor only watches. */
+  get spectating() {
+    return !!this.room && !this.duel.players[this.me] && Object.keys(this.duel.players).length >= 2
+  }
+
   livePeers() {
     return livePeers(this.peers, this.d.clock.now())
   }
@@ -123,6 +128,7 @@ export class Link {
   /** Casts or asks for the rematch; answers what happened, for the page to show. */
   async act(intent: Intent): Promise<string> {
     if (!this.room) return 'Not in a room.'
+    if (this.spectating) return 'room full: you are watching'
     const p = this.duel.players[this.me]
     if (intent.kind === 'act') {
       const why = p ? whyNot(p, intent.action, { duel: this.duel }) : 'not seated'

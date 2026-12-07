@@ -215,7 +215,8 @@ function renderText(playing: boolean) {
   const l = link!
   const r = l.room!
   const g = l.duel
-  set('title', `Room ${esc(r.code)} <span class="dim">· ${l.conn} · ${r.role} · you are ${esc(l.name)}</span>`)
+  const role = l.spectating ? 'watching' : r.role
+  set('title', `Room ${esc(r.code)} <span class="dim">· ${l.conn} · ${role} · you are ${esc(l.name)}</span>`)
   const url = `${location.origin}${location.pathname}#${r.code}`
   const term = RELAY === DEFAULT_RELAY ? `/coop join ${r.code}` : `/coop join ${r.code} ${RELAY}`
   set('invite', `invite: <code>${esc(url)}</code> <button id="copy">copy</button> · terminal: <code>${esc(term)}</code>`)
@@ -260,6 +261,10 @@ function renderText(playing: boolean) {
     document.querySelectorAll<HTMLButtonElement>('#book [data-page]').forEach(b => (b.onclick = () => ((rulesPage = Number(b.dataset.page)), (dirty = true))))
     const wheel = document.getElementById('wheel') as HTMLCanvasElement | null
     if (wheel) blit(wheel, drawWheel(), 23)
+  } else if (l.spectating) {
+    set('book', '')
+    const names = Object.values(g.players).map(p => esc(p.name)).join(' vs ')
+    set('play', `<p class="dim">Room full: you are watching ${names}. Same browser as a player? Each tab is its own seat: go back to that tab, or host a new room.</p>`)
   } else {
     set('book', '')
     if (g.winner !== undefined) {
