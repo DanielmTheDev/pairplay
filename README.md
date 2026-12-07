@@ -28,6 +28,12 @@ switches, e.g. to `https://ntfy.sh` (which caps messages per IP per day) or your
 own deploy (`relay/README.md`); the host's `/coop host` then copies a
 `/coop join CODE <url>` line for the other player.
 
+## Web
+
+The duel also runs in a browser: https://pairplay-relay.dadamuck.workers.dev
+(`web/`, served by the relay worker). Host there and share the link, or join a
+room a terminal player hosts: browser and Claude Code players share rooms.
+
 ## Play
 
 | Player 1 | Player 2 |

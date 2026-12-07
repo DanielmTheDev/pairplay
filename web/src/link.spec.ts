@@ -1,0 +1,176 @@
+import { expect, test } from 'vitest'
+
+import type { Envelope } from '../../hooks/protocol'
+import { Link, type Clock, type Deps } from './link'
+
+/** Timers that only fire when the test moves time on. */
+function fakeClock(): Clock & { advance(ms: number): void } {
+  let t = 1_000_000
+  let timers: { at: number; fn: () => void; every?: number }[] = []
+  const add = (ms: number, fn: () => void, every?: number) => {
+    const timer = { at: t + ms, fn, ...(every ? { every } : {}) }
+    timers.push(timer)
+    return () => void (timers = timers.filter(x => x !== timer))
+  }
+  return {
+    now: () => t,
+    after: (ms, fn) => add(ms, fn),
+    every: (ms, fn) => add(ms, fn, ms),
+    advance(ms) {
+      const end = t + ms
+      for (;;) {
+        const next = timers.filter(x => x.at <= end).sort((a, b) => a.at - b.at)[0]
+        if (!next) break
+        t = next.at
+        if (next.every) next.at += next.every
+        else timers = timers.filter(x => x !== next)
+        next.fn()
+      }
+      t = end
+    },
+  }
+}
+
+/** One relay in memory: every publish reaches every subscriber of the room. */
+function fakeRelay() {
+  const subs = new Map<string, Set<(line: string) => void>>()
+  const sent: Envelope[] = []
+  let n = 0
+  return {
+    sent,
+    publish: async (code: string, body: string) => {
+      sent.push(JSON.parse(body))
+      const line = JSON.stringify({ event: 'message', id: `m${++n}`, message: body })
+      for (const s of subs.get(code) ?? []) s(line)
+      return { ok: true, status: 200 }
+    },
+    subscribe: (code: string, _since: () => string | undefined, onLine: (l: string) => void) => {
+      const set = subs.get(code) ?? new Set()
+      subs.set(code, set)
+      set.add(onLine)
+      onLine(JSON.stringify({ event: 'open' }))
+      return () => void set.delete(onLine)
+    },
+  }
+}
+
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 0))
+}
+
+function player(id: string, name: string, clock: Clock, relay: ReturnType<typeof fakeRelay>) {
+  const deps: Deps = {
+    id,
+    name,
+    clock,
+    publish: relay.publish,
+    subscribe: relay.subscribe,
+    random: n => new Uint8Array(n).fill(7),
+    rand: () => 0.99,
+    onChange: () => {},
+  }
+  return new Link(deps)
+}
+
+function pair() {
+  const clock = fakeClock()
+  const relay = fakeRelay()
+  const host = player('h', 'alice', clock, relay)
+  const guest = player('g', 'bob', clock, relay)
+  return { clock, relay, host, guest }
+}
+
+test('hosting seats me and goes live', () => {
+  const { host } = pair()
+  const code = host.host()
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  expect(host.room).toEqual({ code, role: 'host' })
+  expect(Object.keys(host.duel.players)).toEqual(['h'])
+  expect(host.conn).toBe('live')
+})
+
+test('a bad code is refused', () => {
+  const { guest } = pair()
+  expect(guest.join('nope')).toBeNull()
+  expect(guest.room).toBeNull()
+})
+
+test('guest joins: host seats them and both see the same duel', async () => {
+  const { clock, host, guest } = pair()
+  const code = host.host()
+  guest.join(code.toLowerCase())
+  clock.advance(1500)
+  await flush()
+  expect(Object.keys(host.duel.players)).toEqual(['h', 'g'])
+  expect(guest.duel).toEqual(host.duel)
+  expect(Object.keys(host.peers)).toEqual(['g'])
+  expect(Object.keys(guest.peers)).toEqual(['h'])
+})
+
+test('a round: both cast, the host resolves, the guest gets the result and both animate', async () => {
+  const { clock, host, guest } = pair()
+  guest.join(host.host())
+  clock.advance(1500)
+  await flush()
+  expect(await guest.act({ kind: 'act', action: 'charge' })).toBe('charge sent to host')
+  await flush()
+  expect(host.duel.players.g?.picked).toBe(true)
+  expect(guest.frame(clock.now()).view.myPick).toBe('charge')
+  await host.act({ kind: 'act', action: 'fire' })
+  await flush()
+  expect(host.duel.round).toBe(2)
+  expect(guest.duel).toEqual(host.duel)
+  expect(guest.duel.players.g?.life).toBe(2)
+  expect(host.frame(clock.now()).playing).toBe(true)
+  expect(guest.frame(clock.now()).playing).toBe(true)
+  clock.advance(10_000)
+  expect(guest.frame(clock.now()).playing).toBe(false)
+  expect(guest.log.at(-1)?.text).toMatch(/^round 1: .*bob -1/)
+})
+
+test('an illegal cast is refused here, nothing sent', async () => {
+  const { clock, relay, host, guest } = pair()
+  guest.join(host.host())
+  clock.advance(1500)
+  await flush()
+  const before = relay.sent.length
+  expect(await guest.act({ kind: 'act', action: 'avatar' })).toMatch(/^avatar: /)
+  expect(relay.sent.length).toBe(before)
+})
+
+test('chat reaches the other player', async () => {
+  const { clock, host, guest } = pair()
+  guest.join(host.host())
+  clock.advance(1500)
+  await guest.say('hi')
+  await flush()
+  expect(host.log.at(-1)).toMatchObject({ who: 'bob', text: 'hi', kind: 'chat' })
+})
+
+test('leaving says bye and the other player drops them', async () => {
+  const { clock, host, guest } = pair()
+  guest.join(host.host())
+  clock.advance(1500)
+  await flush()
+  guest.leave()
+  await flush()
+  expect(guest.room).toBeNull()
+  expect(guest.conn).toBe('off')
+  expect(host.peers).toEqual({})
+})
+
+test('a reload picks the room and the duel back up', async () => {
+  const { clock, relay, host, guest } = pair()
+  guest.join(host.host())
+  clock.advance(1500)
+  await flush()
+  const saved = JSON.parse(JSON.stringify(host.snapshot()))
+  host.detach()
+  const again = player('h', 'alice', clock, relay)
+  again.restore(saved)
+  expect(again.room?.role).toBe('host')
+  expect(again.duel).toEqual(host.duel)
+  await guest.act({ kind: 'act', action: 'charge' })
+  await flush()
+  expect(again.duel.players.g?.picked).toBe(true)
+})

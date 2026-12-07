@@ -10,3 +10,8 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# The web client (../web), served from the same origin: a path that is not a
+# file (POST /<topic>, GET /<topic>/json) falls through to the relay.
+[assets]
+directory = "../web/dist"

@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test --experimental-strip-types src/core.spec.ts",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "dev": "npm run web && wrangler dev",
+    "deploy": "npm run web && wrangler deploy",
+    "web": "npm --prefix ../web ci && npm --prefix ../web test && npm --prefix ../web run build"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261019.1",
