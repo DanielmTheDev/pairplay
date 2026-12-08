@@ -63,7 +63,8 @@ export type Peer = { name: string; lastSeen: number }
 
 export type LogLine = { t: number; who: string; text: string; kind: 'chat' | 'info' }
 
-export type Conn = 'off' | 'connecting' | 'live' | 'retrying'
+/** idle: the relay's room went quiet; checked every IDLE_RETRY_MS, woken by acting. */
+export type Conn = 'off' | 'connecting' | 'live' | 'retrying' | 'idle'
 
 declare module 'claude-code' {
   interface PluginState {

@@ -96,7 +96,8 @@ const P = (name: string, over: object = {}) => ({
 const ntfy = (id: string, env: object) =>
   JSON.stringify({ event: 'message', id, message: JSON.stringify({ v: 1, ...env }) }) + '\n'
 
-type Opts = { failFirst?: number; failStatus?: number; gate?: Promise<void>; more?: Promise<string[]> }
+/** idleFirst: that many streams get the relay's `idle` line and end. */
+type Opts = { idleFirst?: number; failFirst?: number; failStatus?: number; gate?: Promise<void>; more?: Promise<string[]> }
 
 function harness(on: Parameters<Parameters<typeof test>[1]>[1], lines: string[], opts: Opts = {}) {
   const posts: { type: string; payload?: unknown }[] = []
@@ -104,6 +105,7 @@ function harness(on: Parameters<Parameters<typeof test>[1]>[1], lines: string[],
   const urls: string[] = []
   const spawned: string[][] = []
   let failures = opts.failFirst ?? 0
+  let idles = opts.idleFirst ?? 0
   const blits: unknown[] = []
   on('ui.blit', (_, e) => {
     blits.push(e)
@@ -129,6 +131,12 @@ function harness(on: Parameters<Parameters<typeof test>[1]>[1], lines: string[],
   })
   on('process.spawn', async function* (_, e) {
     spawned.push([...e.argv])
+    if (idles > 0) {
+      idles--
+      yield { stream: 'stdout' as const, text: '{"id":"idle","event":"idle"}\n' }
+      // curl exits: the relay ended the response.
+      return { value: { code: 0, signal: null } }
+    }
     yield { stream: 'stdout' as const, text: '{"event":"open"}\n' }
     if (opts.gate) await opts.gate
     if (lines.length) yield { stream: 'stdout' as const, text: lines.join('') }
@@ -812,4 +820,44 @@ test('pane: the book and every card row draw on a narrow pane, mid-duel', async 
     expect(JSON.stringify(await ui.drawn({ in: k }))).toMatch(/▀/)
   }
   await ui.unmount()
+})
+
+test('relay idle: says so, checks back every 30s, not in a retry storm', async ($, on) => {
+  const posts = harness(on, [], { idleFirst: 3 })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'coop', args: 'join ABCD-EFGH' })
+  await settle()
+  // The hello is acting: it wakes the stream once (still idle on the relay here).
+  await posts.clock.advance(2_000)
+  await settle()
+  expect(posts.spawned.length).toBe(2)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /· idle ·/ })).toBeDefined()
+  await ui.unmount()
+  // Pings (5s) wake nothing; the next check comes 30s on.
+  await posts.clock.advance(20_000)
+  await settle()
+  expect(posts.spawned.length).toBe(2)
+  await posts.clock.advance(11_000)
+  await settle()
+  expect(posts.spawned.length).toBe(3)
+  // Still idle: again 30s, the backoff does not grow.
+  await posts.clock.advance(31_000)
+  await settle()
+  expect(posts.spawned.length).toBe(4)
+})
+
+test('relay idle: acting reconnects at once', async ($, on) => {
+  const posts = harness(on, [], { idleFirst: 1 })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'coop', args: 'join ABCD-EFGH' })
+  await settle()
+  expect(posts.spawned.length).toBe(1)
+  await $.command.run({ command: 'coop', args: 'say anyone?' })
+  await settle()
+  expect(posts.spawned.length).toBe(2)
+  // Pings alone do not.
+  await posts.clock.advance(5_000)
+  await settle()
+  expect(posts.spawned.length).toBe(2)
 })

@@ -38,6 +38,8 @@ test('lines split across chunks are kept whole', async () => {
 
 test('ntfy events parse into open, message or skip', async () => {
   expect(parseLine('{"event":"open"}')).toEqual({ kind: 'open' })
+  // The relay's room went idle: no live stream, come back later.
+  expect(parseLine('{"id":"idle","event":"idle"}')).toEqual({ kind: 'idle' })
   expect(parseLine('{"event":"keepalive"}')).toEqual({ kind: 'skip' })
   expect(parseLine('not json')).toEqual({ kind: 'skip' })
   const env = { v: 1, from: 's1', name: 'ann', type: 'say', payload: 'hi' }

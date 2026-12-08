@@ -6,6 +6,10 @@ export const PROTOCOL = 1
 // Presence: ping rarely (ntfy.sh caps messages per IP per day), call a peer gone after missing two.
 export const PING_MS = 240_000
 export const STALE_MS = 600_000
+// An idle room (the relay holds no stream for it): check back this often.
+export const IDLE_RETRY_MS = 30_000
+/** Envelopes that only say "still here": sending them wakes no idle stream. */
+export const CHATTER = new Set(['ping', 'here'])
 
 // Crockford-ish alphabet: no 0/O/1/I/L confusion when read aloud.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -20,6 +24,8 @@ export type Envelope = {
 
 export type Inbound =
   | { kind: 'open' }
+  /** The relay's room is idle: no live stream now, check back later. */
+  | { kind: 'idle' }
   | { kind: 'message'; id: string; env: Envelope }
   | { kind: 'skip' }
 
@@ -90,6 +96,7 @@ export function parseLine(line: string): Inbound {
   if (!raw || typeof raw !== 'object') return { kind: 'skip' }
   const ev = raw as { event?: string; id?: string; message?: string }
   if (ev.event === 'open') return { kind: 'open' }
+  if (ev.event === 'idle') return { kind: 'idle' }
   if (ev.event !== 'message' || typeof ev.message !== 'string' || !ev.id) return { kind: 'skip' }
   try {
     const env = JSON.parse(ev.message) as Envelope

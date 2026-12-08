@@ -8,7 +8,7 @@ import { CHAOS_LOOK, RULE_CARDS, RULE_PAGES, type RuleLine } from '../../hooks/r
 import { CARD_COLS, FRAME_MS, REMATCH_COLS, drawCards, drawRematch, drawRuleCards, drawStage, drawWheel, stageColumns } from '../../hooks/scene'
 import { Link, timers, type Snapshot } from './link'
 import { blit } from './pixels'
-import { subscribe } from './stream'
+import { connect } from './ws'
 
 const DEFAULT_RELAY = 'https://pairplay-relay.dadamuck.workers.dev'
 // Served by the relay itself in production; `npm run dev` talks to the deployed one.
@@ -74,7 +74,7 @@ function makeLink(name: string) {
       const res = await fetch(publishUrl(RELAY, code), { method: 'POST', body })
       return { ok: res.ok, status: res.status }
     },
-    subscribe: (code, since, onLine, onConn: (c: Conn) => void) => subscribe({ relay: RELAY, code, since, onLine, onConn }),
+    subscribe: (code, since, onLine, onConn: (c: Conn) => void) => connect({ relay: RELAY, code, since, onLine, onConn }),
     random: n => crypto.getRandomValues(new Uint8Array(n)),
     onChange: () => {
       dirty = true

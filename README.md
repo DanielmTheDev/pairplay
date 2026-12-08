@@ -108,8 +108,11 @@ the room and how many peers are connected.
 
 ## How it works
 
-Messages go through an [ntfy](https://ntfy.sh) relay: one `curl` stream per
-player receives pushes, sends are plain HTTP POSTs. The topic is derived from
+Messages go through an [ntfy](https://ntfy.sh)-style relay: one `curl` stream per
+player receives pushes, sends are plain HTTP POSTs (the web client holds a
+WebSocket instead). On the pairplay relay a room nobody acted in for 10
+minutes goes idle: the status line says `idle`, the plugin checks back every
+30 s, and anything you do (a cast, `/coop say`) brings it straight back. The topic is derived from
 the room code (~40 bits), so whoever knows the code can read the room — don't
 send secrets.
 

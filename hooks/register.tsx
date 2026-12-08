@@ -40,6 +40,8 @@ import {
   type StageView,
 } from './scene'
 import {
+  CHATTER,
+  IDLE_RETRY_MS,
   PING_MS,
   PROTOCOL,
   curlArgs,
@@ -115,6 +117,8 @@ let generation = 0
 let stream: AsyncGenerator<unknown, unknown> | undefined
 let pinger: { cancel(): void } | undefined
 let backoffMs = 1000
+// While the relay's room is idle: the timer for the next check, and its generation.
+let idleCheck: { timer: { cancel(): void }; gen: number } | undefined
 // Host: every change to the duel runs one at a time, in arrival order.
 let hostQueue: Promise<unknown> = Promise.resolve()
 // Guest: a cast not answered yet, resent a few times; `states` counts snapshots seen.
@@ -165,7 +169,11 @@ async function publish($: $, type: string, payload?: unknown) {
     let why = ''
     try {
       const res = await $.http.fetch(publishUrl(relay, r.code), { method: 'POST', body: JSON.stringify(env) })
-      if (res.ok) return true
+      if (res.ok) {
+        // Acting woke the relay's room: stream again now, not at the next check.
+        if (!CHATTER.has(type)) wake($)
+        return true
+      }
       status = res.status
       why = `HTTP ${res.status}${res.status === 429 ? ` (${relay} quota reached; both players: /coop relay <url>)` : ''}`
     } catch (err) {
@@ -488,6 +496,7 @@ async function subscribe($: $, gen: number) {
   })
   stream = child
   let buffer = ''
+  let idle = false
   try {
     for await (const { stream: pipe, text } of child) {
       if (gen !== generation) break
@@ -500,6 +509,8 @@ async function subscribe($: $, gen: number) {
           backoffMs = 1000
           await update($, conn, () => 'live')
           await refreshStatus($)
+        } else if (msg.kind === 'idle') {
+          idle = true
         } else if (msg.kind === 'message') {
           await onEnvelope($, msg.id, msg.env)
         }
@@ -509,6 +520,14 @@ async function subscribe($: $, gen: number) {
     if (gen === generation) await addLog($, 'relay', `stream error: ${String(err)}`)
   }
   if (gen !== generation) return
+  if (idle) {
+    // Not a failure: the room is quiet. Check back calmly; acting wakes it sooner.
+    backoffMs = 1000
+    await update($, conn, () => 'idle')
+    await refreshStatus($)
+    idleCheck = { gen, timer: $.clock.after(IDLE_RETRY_MS, () => wake($)) }
+    return
+  }
   await update($, conn, () => 'retrying')
   await refreshStatus($)
   const wait = backoffMs
@@ -516,8 +535,19 @@ async function subscribe($: $, gen: number) {
   $.clock.after(wait, () => void quietly(() => subscribe($, gen)))
 }
 
+/** Ends an idle wait: streams again right away. */
+function wake($: $) {
+  const w = idleCheck
+  if (!w) return
+  idleCheck = undefined
+  w.timer.cancel()
+  if (w.gen === generation) void quietly(() => subscribe($, w.gen))
+}
+
 function stop() {
   generation++
+  idleCheck?.timer.cancel()
+  idleCheck = undefined
   stopLoop()
   pending = undefined
   pinger?.cancel()
