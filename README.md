@@ -1,5 +1,7 @@
 # pairplay
 
+**Play in the browser: https://pairplay-relay.dadamuck.workers.dev** (`web/`). The Claude Code mod described below is legacy: it still works and shares rooms with the browser, but gets no new features.
+
 Two-player co-op link between Claude Code sessions. Each player runs their own
 Claude Code; the mod connects them through a room code and shows a live pane
 with presence and chat. The game itself is built on top of this link (coming).

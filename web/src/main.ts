@@ -104,7 +104,7 @@ function lobby() {
   const code = decodeURIComponent(location.hash.slice(1))
   app.innerHTML = `
     <h1>⚔ pairplay <span class="dim">· mana duel</span></h1>
-    <p class="dim">Two wizards, one room code. Play a friend in the browser, or one in Claude Code (<code>/coop</code>).</p>
+    <p class="dim">Two wizards, one room code: host, send the link, duel.</p>
     <div class="lobby">
       <label class="card">Your name
         <input id="name" maxlength="24" placeholder="wizard" value="${esc(localStorage.getItem(NAME_KEY) ?? '')}" />
@@ -218,8 +218,7 @@ function renderText(playing: boolean) {
   const role = l.spectating ? 'watching' : r.role
   set('title', `Room ${esc(r.code)} <span class="dim">· ${l.conn} · ${role} · you are ${esc(l.name)}</span>`)
   const url = `${location.origin}${location.pathname}#${r.code}`
-  const term = RELAY === DEFAULT_RELAY ? `/coop join ${r.code}` : `/coop join ${r.code} ${RELAY}`
-  set('invite', `invite: <code>${esc(url)}</code> <button id="copy">copy</button> · terminal: <code>${esc(term)}</code>`)
+  set('invite', `invite: <code>${esc(url)}</code> <button id="copy">copy</button>`)
   const copy = document.getElementById('copy')
   if (copy) copy.onclick = () => void navigator.clipboard.writeText(url).then(() => (copy.textContent = 'copied'))
   const live = l.livePeers()
