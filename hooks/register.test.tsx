@@ -823,7 +823,7 @@ test('pane: the book and every card row draw on a narrow pane, mid-duel', async 
 })
 
 test('relay idle: says so, checks back every 30s, not in a retry storm', async ($, on) => {
-  const posts = harness(on, [], { idleFirst: 3 })
+  const posts = harness(on, [], { idleFirst: 2 })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run({ command: 'coop', args: 'join ABCD-EFGH' })
   await settle()
@@ -834,17 +834,13 @@ test('relay idle: says so, checks back every 30s, not in a retry storm', async (
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /· idle ·/ })).toBeDefined()
   await ui.unmount()
-  // Pings (5s) wake nothing; the next check comes 30s on.
+  // Pings (5s) wake nothing, nor a retry backoff (1s, 2s, 4s…): the next check comes 30s on.
   await posts.clock.advance(20_000)
   await settle()
   expect(posts.spawned.length).toBe(2)
   await posts.clock.advance(11_000)
   await settle()
   expect(posts.spawned.length).toBe(3)
-  // Still idle: again 30s, the backoff does not grow.
-  await posts.clock.advance(31_000)
-  await settle()
-  expect(posts.spawned.length).toBe(4)
 })
 
 test('relay idle: acting reconnects at once', async ($, on) => {

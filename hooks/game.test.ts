@@ -137,8 +137,8 @@ const MATRIX: [Action, Action, number[], number[]][] = [
   ['drain', 'drain', [2, 1], [2, 1]],
   ['drain', 'heal', [2, 2], [1, 0]],
   ['heal', 'heal', [3, 1], [3, 1]],
-  // Entering the Avatar State takes any hit, like a pass: 2 of its 3 mana spent.
-  ['pass', 'avatar', [2, 2], [2, 1]],
+  // Entering the Avatar State takes any hit, like a pass: 1 of its 3 mana spent.
+  ['pass', 'avatar', [2, 2], [2, 2]],
 ]
 
 for (const [h, g, hx, gx] of MATRIX) {
@@ -321,14 +321,14 @@ test('heal cooldown: out for seven rounds, hit or not; back in the eighth', asyn
 
 // ─── the Avatar State ────────────────────────────────────────────────────────
 
-test('avatar: needs 3 mana, costs 2; not again while it holds or cools down', async () => {
+test('avatar: needs 3 mana, costs 1, holds 5 rounds; not again while it holds or cools down', async () => {
   const p = start().duel.players.h!
   expect(whyNot({ ...p, mana: 2 }, 'avatar')).toBe('needs 3 mana')
   expect(whyNot({ ...p, mana: 3 }, 'avatar')).toBe(null)
   expect(whyNot({ ...p, mana: 3, avatarRounds: 2 }, 'avatar')).toBe('avatar active')
   expect(whyNot({ ...p, mana: 3, avatarCooldown: 2 }, 'avatar')).toBe('avatar in 2')
   const s = round(withPlayers({ mana: 3 }), 'avatar', 'shield')
-  expect(s.duel.players.h).toMatchObject({ mana: 1, avatarRounds: 3, avatarCooldown: 0 })
+  expect(s.duel.players.h).toMatchObject({ mana: 2, avatarRounds: 5, avatarCooldown: 0 })
 })
 
 /** Host in the Avatar State with `rounds` left, both at 2 life and 2 mana. */
@@ -367,10 +367,10 @@ test('avatar: a charge gives 2 mana, never past 3', async () => {
   expect(lm(round(withPlayers({ mana: 0, avatarRounds: 3 }), 'charge', 'shield'), 'h')).toEqual([3, 2])
 })
 
-test('avatar: holds three rounds, then cools down three', async () => {
+test('avatar: holds five rounds, then cools down three', async () => {
   let s = round(withPlayers({ mana: 3 }), 'avatar', 'pass')
   expect(s.duel.last?.buffed).toEqual([])
-  for (const left of [2, 1, 0]) {
+  for (const left of [4, 3, 2, 1, 0]) {
     s = round(s, 'pass', 'pass')
     expect(s.duel.last?.buffed).toEqual(['h'])
     expect(s.duel.players.h?.avatarRounds).toBe(left)

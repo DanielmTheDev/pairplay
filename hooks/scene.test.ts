@@ -394,8 +394,8 @@ test('cards: cost shown as mana pips, missing ones marked', async () => {
   expect(pips('fire', 0)).toEqual([0, 2])
   expect(pips('fire', 2, 2)).toEqual([4, 0])
   expect(pips('fire', 1, 2)).toEqual([2, 0])
-  // The Avatar State costs 2 but needs a full 3: the third pip only asks for it.
-  expect(pips('avatar', 3)).toEqual([4, 0])
+  // The Avatar State costs 1 but needs a full 3: the other two pips only ask for it.
+  expect(pips('avatar', 3)).toEqual([2, 0])
   expect(pips('avatar', 2)).toEqual([0, 6])
 })
 

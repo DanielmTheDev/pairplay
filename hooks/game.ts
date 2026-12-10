@@ -15,7 +15,7 @@ export const HEAL_COOLDOWN = 7
 export const HEAL_AMOUNT = 2
 /** The Avatar State: entered at full mana, for its cost; holds this many rounds, then cools down as long. */
 export const AVATAR_NEEDS = 3
-export const AVATAR_ROUNDS = 3
+export const AVATAR_ROUNDS = 5
 export const AVATAR_COOLDOWN = 3
 /** What an element costs in the Avatar State, to hit for 1 more; without the mana, it is cast plain. */
 export const AVATAR_HIT_COST = 2
@@ -33,7 +33,7 @@ export const COST: Record<Action, number> = {
   fire: 1,
   water: 1,
   nature: 1,
-  avatar: 2,
+  avatar: 1,
 }
 
 // ─── chaos ───────────────────────────────────────────────────────────────────

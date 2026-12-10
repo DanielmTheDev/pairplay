@@ -26,7 +26,8 @@ test('rules: actions page shows every action, its cost from the game and its coo
   expect(line('Actions', /^shield/)).toMatch(new RegExp(`${SHIELD_COOLDOWN}-round cooldown`))
   expect(line('Actions', /^drain/)).toMatch(new RegExp(`${DRAIN_COOLDOWN}-round cooldown`))
   expect(line('Actions', /^heal/)).toMatch(new RegExp(`${HEAL_COOLDOWN}-round cooldown`))
-  expect(line('Actions', /^avatar/)).toMatch(/◆◆ /)
+  // Entering the Avatar State costs 1, like an element.
+  expect(line('Actions', /^avatar/)).toMatch(/^avatar ◆ /)
   expect(line('Actions', /^avatar/)).toMatch(new RegExp(`${AVATAR_COOLDOWN}-round cooldown`))
 })
 
@@ -38,7 +39,8 @@ test('rules: clashes page names the element wheel', async () => {
 test('rules: avatar page uses the game numbers', async () => {
   const text = page('Avatar').join('\n')
   expect(text).toMatch(new RegExp(`${AVATAR_ROUNDS} rounds`))
-  expect(text).toMatch(/costs ◆◆/)
+  expect(text).toMatch(/costs ◆\. /)
+  expect(text).toMatch(/every element costs ◆◆/)
 })
 
 test('rules: chaos page lists every event with its effect, in its colour', async () => {
@@ -53,6 +55,6 @@ test('rules: chaos page lists every event with its effect, in its colour', async
 
 test('help: costs come from the game, the rulebook is named', async () => {
   expect(HELP).not.toMatch(/free/)
-  expect(HELP).toMatch(/fire \| water \| nature \| drain \| heal \(1 mana\)/)
+  expect(HELP).toMatch(/fire \| water \| nature \| drain \| heal \| avatar \(1 mana, at 3\)/)
   expect(HELP).toMatch(/\/coop rules/)
 })
