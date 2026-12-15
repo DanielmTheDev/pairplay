@@ -8,6 +8,9 @@ export type Action = 'pass' | 'charge' | 'shield' | 'drain' | 'heal' | 'avatar' 
 /** What the world throws at both players, now and then. */
 export type ChaosEvent = 'blizzard' | 'lightning' | 'volcano' | 'eclipse' | 'rain' | 'quake' | 'rift' | 'tornado'
 
+/** A player's wizard: one of the figures, a coat color, a head color (indices into scene.ts's lists). */
+export type Look = { figure: number; coat: number; head: number }
+
 /** Public: everything but the pick. The cooldowns count rounds left before that action is back. */
 export type Player = {
   name: string
@@ -20,6 +23,8 @@ export type Player = {
   /** Rounds of the Avatar State left: its elements hit and its charges gain 1 more. */
   avatarRounds: number
   avatarCooldown: number
+  /** The wizard they picked; absent: the classic host or guest sprite. */
+  look?: Look
 }
 
 /** A chaos event: struck at the start of `round`, holds through `until`. */
@@ -57,6 +62,8 @@ export type Duel = {
   /** The latest chaos event, and how many struck this game. */
   chaos?: Chaos
   chaosCount?: number
+  /** Who asked to start over mid-duel; the other accepts by asking too, or declines. */
+  restart?: string
 }
 
 export type Peer = { name: string; lastSeen: number }

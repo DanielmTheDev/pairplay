@@ -21,6 +21,13 @@ import {
   drawCards,
   drawRuleCards,
   drawWheel,
+  FIGURES,
+  COATS,
+  HEADS,
+  lookColor,
+  drawPortrait,
+  PORTRAIT_W,
+  PORTRAIT_H,
   drawRematch,
   drawStage,
   encodeCells,
@@ -615,4 +622,72 @@ test('cards: every cooldown up to the longest draws its number', async () => {
     const p = P('dani', { life: 2, mana: 3, healCooldown: n })
     expect(card(drawCards(['heal'], p, 0), 0, 1).includes(COLORS.cooldown)).toBe(true)
   }
+})
+
+// ─── wizard looks, wide cards ───────────────────────────────────────────────
+
+test('figures: all as big as the classic sprites, staff and orb in the same place', async () => {
+  expect(FIGURES.length).toBeGreaterThanOrEqual(10)
+  for (const f of FIGURES) {
+    expect(f.rows.length).toBe(SPRITES.host.length)
+    for (const r of f.rows) expect(r.length).toBe(SPRITES.host[0]!.length)
+    expect(f.rows[4]![10]).toBe('O')
+    expect(f.rows[10]!.slice(9)).toBe('ST')
+  }
+  expect(COATS.length).toBe(8)
+  expect(HEADS.length).toBe(8)
+})
+
+test('look: the wizard wears the chosen coat and head colors, on their own side', async () => {
+  const look = { figure: 0, coat: 2, head: 6 }
+  const d = duel({ players: { h: P('dani', { look }), g: P('caren') } })
+  const px = drawStage(d, W, view())
+  expect(has(px, COATS[2]!, LEFT)).toBe(true)
+  expect(has(px, HEADS[6]!, LEFT)).toBe(true)
+  expect(has(px, COLORS.host.R, LEFT)).toBe(false)
+  // No look: the classic guest, untouched.
+  expect(has(px, COLORS.guest.R, RIGHT)).toBe(true)
+  const g = duel({ players: { h: P('dani'), g: P('caren', { look }) } })
+  expect(has(drawStage(g, W, view()), COATS[2]!, RIGHT)).toBe(true)
+})
+
+test('look: every figure draws, and a fallen one too', async () => {
+  FIGURES.forEach((_, figure) => {
+    const look = { figure, coat: 0, head: 0 }
+    expect(has(drawStage(duel({ players: { h: P('dani', { look }), g: P('caren', { look }) } }), W, view()), COATS[0]!)).toBe(true)
+  })
+  const dead = resolved('fire', 'nature', 'g', 0)
+  dead.players.g = { ...dead.players.g!, look: { figure: 4, coat: 3, head: 3 } }
+  expect(has(drawStage(dead, W, view({ t: 4000 })), COATS[3]!)).toBe(true)
+})
+
+test('lookColor: a readable name color from the coat; none without a look', async () => {
+  expect(lookColor(undefined)).toBe(null)
+  expect(lookColor({ figure: 0, coat: 0, head: 0 })).toMatch(/^#[0-9a-f]{6}$/)
+})
+
+test('cards: wider slots keep the height, frame the full width, art in the middle', async () => {
+  const cols = 16
+  const px = drawCards(['fire', 'water'], P('dani'), 0, {}, -1, cols)
+  expect(px.length).toBe(2 * cols * CARD_PX_H)
+  const w = 2 * cols
+  // The frame reaches the slot's far edge (less the gap): its right side, below the rounded corner.
+  expect(px[1 * w + (cols - 2)]).toBe(COLORS.cardEdge)
+  expect(px[1 * w + (cols - 1)]).toBe(0)
+  // Fire's colours sit around the slot's middle.
+  const mid = Math.floor((cols - 1) / 2)
+  let fire = 0
+  for (let y = 1; y < 7; y++) for (let x = mid - 3; x <= mid + 3; x++) if (COLORS.spell.fire.includes(px[y * w + x]!)) fire++
+  expect(fire).toBeGreaterThan(3)
+  // The default is today's card.
+  expect([...drawCards(['fire'], P('dani'), 0)]).toEqual([...drawCards(['fire'], P('dani'), 0, {}, -1, CARD_COLS)])
+})
+
+test('portrait: one wizard for the picker, in their coat and head colors', async () => {
+  const px = drawPortrait({ figure: 1, coat: 5, head: 2 })
+  expect(px.length).toBe(PORTRAIT_W * PORTRAIT_H)
+  expect([...px].every(c => c !== 0)).toBe(true)
+  expect(px.includes(COATS[5]!)).toBe(true)
+  expect(px.includes(HEADS[2]!)).toBe(true)
+  expect(px.includes(FIGURES[1]!.skin)).toBe(true)
 })

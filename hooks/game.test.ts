@@ -532,3 +532,89 @@ test('chaosNow: the event on screen, from the round it strikes until that round 
   expect(chaosNow(at(4), false)).toBe(null)
   expect(chaosNow({ ...d, winner: 'h' }, false)).toBe(null)
 })
+
+// ─── restart mid-duel, wizard looks ─────────────────────────────────────────
+
+const restart = (s: HostState, id: string) => applyIntent(s, id, { kind: 'restart' })
+const decline = (s: HostState, id: string) => applyIntent(s, id, { kind: 'decline' })
+
+test('restart mid-duel: one asks, nothing else changes', async () => {
+  const s = round(start(), 'charge', 'fire')
+  const asked = restart(s, 'h')!
+  expect(asked.duel.restart).toBe('h')
+  expect(asked.duel.seq).toBe(s.duel.seq + 1)
+  expect(asked.duel.round).toBe(s.duel.round)
+  expect(asked.duel.players).toEqual(s.duel.players)
+  // Asking twice changes nothing.
+  expect(restart(asked, 'h')).toBe(null)
+})
+
+test('restart: the other accepts by restarting too, and both start over', async () => {
+  const s = round(start(), 'charge', 'fire')
+  const asked = restart(s, 'h')!
+  const again = restart(asked, 'g')!
+  expect(again.duel.round).toBe(1)
+  expect(again.duel.restart).toBe(undefined)
+  expect(again.duel.last).toBe(undefined)
+  expect(again.duel.players.h!.life).toBe(3)
+  expect(again.duel.players.h!.mana).toBe(1)
+  expect(again.picks).toEqual({})
+  expect(again.duel.seq).toBeGreaterThan(asked.duel.seq)
+})
+
+test('restart: the other declines, or the asker cancels; nothing to decline otherwise', async () => {
+  const asked = restart(start(), 'h')!
+  expect(decline(asked, 'g')!.duel.restart).toBe(undefined)
+  expect(decline(asked, 'h')!.duel.restart).toBe(undefined)
+  expect(decline(start(), 'g')).toBe(null)
+})
+
+test('restart: refused before both are seated, a rematch once the duel is won', async () => {
+  expect(restart({ duel: seat(INITIAL_DUEL, 'h', 'dani')!, picks: {} }, 'h')).toBe(null)
+  const won = round(withPlayers({ life: 1, mana: 2 }), 'charge', 'fire')
+  expect(won.duel.winner).toBe('g')
+  const again = restart(won, 'h')!
+  expect(again.duel.winner).toBe(undefined)
+  expect(again.duel.round).toBe(1)
+})
+
+test('restart: a stranger cannot ask', async () => {
+  expect(restart(start(), 'x')).toBe(null)
+})
+
+test('look: a seated player picks their wizard; kept through a rematch and a restart', async () => {
+  const look = { figure: 3, coat: 2, head: 5 }
+  const s = applyIntent(start(), 'g', { kind: 'look', look })!
+  expect(s.duel.players.g!.look).toEqual(look)
+  expect(s.duel.players.h!.look).toBe(undefined)
+  expect(isDuel(s.duel)).toBe(true)
+  const restarted = restart(restart(s, 'h')!, 'g')!
+  expect(restarted.duel.players.g!.look).toEqual(look)
+  const won = round({ ...s, duel: { ...s.duel, players: { ...s.duel.players, h: { ...s.duel.players.h!, life: 1, mana: 2 } } } }, 'charge', 'fire')
+  expect(applyIntent(won, 'h', { kind: 'rematch' })!.duel.players.g!.look).toEqual(look)
+})
+
+test('look: out of range, malformed or unchanged is refused', async () => {
+  expect(applyIntent(start(), 'g', { kind: 'look', look: { figure: 99, coat: 0, head: 0 } })).toBe(null)
+  expect(applyIntent(start(), 'g', { kind: 'look', look: { figure: 0, coat: -1, head: 0 } })).toBe(null)
+  expect(applyIntent(start(), 'g', { kind: 'look', look: { figure: 1.5, coat: 0, head: 0 } })).toBe(null)
+  expect(applyIntent(start(), 'g', { kind: 'look' })).toBe(null)
+  expect(applyIntent(start(), 'x', { kind: 'look', look: { figure: 0, coat: 0, head: 0 } })).toBe(null)
+  const s = applyIntent(start(), 'g', { kind: 'look', look: { figure: 0, coat: 0, head: 0 } })!
+  expect(applyIntent(s, 'g', { kind: 'look', look: { figure: 0, coat: 0, head: 0 } })).toBe(null)
+})
+
+test('isDuel: restart and look survive the wire, bad ones do not', async () => {
+  const d = start().duel
+  expect(isDuel({ ...d, restart: 'h' })).toBe(true)
+  expect(isDuel({ ...d, restart: 7 })).toBe(false)
+  expect(isDuel({ ...d, players: { ...d.players, h: { ...d.players.h!, look: { figure: 0, coat: 1, head: 2 } } } })).toBe(true)
+  expect(isDuel({ ...d, players: { ...d.players, h: { ...d.players.h!, look: { figure: 'x' } } } })).toBe(false)
+})
+
+test('restart: the ask waits through a round, and ends with the duel', async () => {
+  const asked = restart(start(), 'h')!
+  expect(round(asked, 'charge', 'charge').duel.restart).toBe('h')
+  const won = round({ ...withPlayers({ life: 1, mana: 2 }), duel: { ...withPlayers({ life: 1, mana: 2 }).duel, restart: 'h' } }, 'charge', 'fire')
+  expect(won.duel.restart).toBe(undefined)
+})

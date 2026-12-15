@@ -2,7 +2,7 @@
 // numbered snapshots; guests send intents and keep the newest snapshot.
 // Picks live in HostState.picks, never in the broadcast Duel, until a round resolves.
 
-import type { Action, Chaos, ChaosEvent, Duel, Element, Player } from '../types'
+import type { Action, Chaos, ChaosEvent, Duel, Element, Look, Player } from '../types'
 
 export const ELEMENTS: Element[] = ['fire', 'water', 'nature']
 export const ACTIONS: Action[] = ['pass', 'charge', 'shield', 'drain', 'heal', ...ELEMENTS, 'avatar']
@@ -60,7 +60,27 @@ export const INITIAL_DUEL: Duel = { seq: 0, round: 1, players: {} }
 
 export type HostState = { duel: Duel; picks: Record<string, Action> }
 
-export type Intent = { kind: 'act'; action: Action } | { kind: 'rematch' }
+export type Intent =
+  | { kind: 'act'; action: Action }
+  | { kind: 'rematch' }
+  /** Mid-duel: ask to start over, or accept the other's ask. Once won: a rematch. */
+  | { kind: 'restart' }
+  /** Turn down the other's restart, or take back your own. */
+  | { kind: 'decline' }
+  | { kind: 'look'; look: Look }
+
+/** How many wizards, coat colors and head colors there are to pick from (scene.ts draws them). */
+export const LOOK_FIGURES = 10
+export const LOOK_COATS = 8
+export const LOOK_HEADS = 8
+
+const index = (raw: unknown, n: number) => typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < n
+
+export function isLook(raw: unknown): raw is Look {
+  if (!raw || typeof raw !== 'object') return false
+  const l = raw as Partial<Look>
+  return index(l.figure, LOOK_FIGURES) && index(l.coat, LOOK_COATS) && index(l.head, LOOK_HEADS)
+}
 
 /** What a rule may depend on besides the player: the duel (chaos). */
 export type Ctx = { duel?: Duel }
@@ -166,14 +186,17 @@ export function isDuel(raw: unknown): raw is Duel {
         typeof p.drainCooldown === 'number' &&
         typeof p.healCooldown === 'number' &&
         typeof p.avatarRounds === 'number' &&
-        typeof p.avatarCooldown === 'number',
-    )
+        typeof p.avatarCooldown === 'number' &&
+        (p.look === undefined || isLook(p.look)),
+    ) &&
+    (d.restart === undefined || typeof d.restart === 'string')
   )
 }
 
-function fresh(name: string): Player {
+function fresh(name: string, look?: Look): Player {
   return {
     name,
+    ...(look ? { look } : {}),
     life: START_LIFE,
     mana: START_MANA,
     picked: false,
@@ -195,12 +218,36 @@ export function seat(duel: Duel, id: string, name: string): Duel | null {
 export function applyIntent(state: HostState, player: string, intent: unknown, rand: () => number = Math.random): HostState | null {
   if (!intent || typeof intent !== 'object') return null
   const { duel } = state
-  const i = intent as { kind?: unknown; action?: unknown }
-
-  if (i.kind === 'rematch') {
-    if (duel.winner === undefined) return null
-    const players = Object.fromEntries(Object.entries(duel.players).map(([id, p]) => [id, fresh(p.name)]))
+  const i = intent as { kind?: unknown; action?: unknown; look?: unknown }
+  // Both start over, each keeping their wizard.
+  const over = (): HostState => {
+    const players = Object.fromEntries(Object.entries(duel.players).map(([id, p]) => [id, fresh(p.name, p.look)]))
     return { duel: { seq: duel.seq + 1, round: 1, players }, picks: {} }
+  }
+
+  if (i.kind === 'rematch') return duel.winner === undefined ? null : over()
+
+  const seated = duel.players[player]
+  if (i.kind === 'look') {
+    if (!seated || !isLook(i.look)) return null
+    const look = { figure: i.look.figure, coat: i.look.coat, head: i.look.head }
+    const was = seated.look
+    if (was && was.figure === look.figure && was.coat === look.coat && was.head === look.head) return null
+    return { ...state, duel: { ...duel, seq: duel.seq + 1, players: { ...duel.players, [player]: { ...seated, look } } } }
+  }
+
+  if (i.kind === 'restart') {
+    if (!seated || Object.keys(duel.players).length < 2) return null
+    if (duel.winner !== undefined) return over()
+    if (duel.restart === player) return null
+    if (duel.restart) return over()
+    return { ...state, duel: { ...duel, seq: duel.seq + 1, restart: player } }
+  }
+
+  if (i.kind === 'decline') {
+    if (!seated || !duel.restart) return null
+    const { restart: _asked, ...rest } = duel
+    return { ...state, duel: { ...rest, seq: duel.seq + 1 } }
   }
 
   const me = duel.players[player]
@@ -296,6 +343,8 @@ function resolve(duel: Duel, picks: Record<string, Action>, rand: () => number):
     tally,
     last: { round: duel.round, picks: { [a]: picks[a]!, [b]: picks[b]! }, loser, dmg: loser ? dmg[loser]! : 0, stole, healed, buffed },
     ...(duel.chaos ? { chaos: duel.chaos } : {}),
+    // An ask to start over waits for its answer, unless the duel just ended.
+    ...(duel.restart && !dead ? { restart: duel.restart } : {}),
     ...(duel.chaosCount ? { chaosCount: duel.chaosCount } : {}),
     ...(dead ? { winner: other(loser) } : {}),
   }

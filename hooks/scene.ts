@@ -4,7 +4,7 @@
 // both screens; every random thing is seeded by the round, so both play alike.
 // A chaos event plays `view.chaosT` ms into its own animation, after the round.
 
-import type { Action, Duel, Element, Player } from '../types'
+import type { Action, Duel, Element, Look, Player } from '../types'
 import { CHAOS_INFO, COST, costOf, empowered, holds, isElement, MAX_MANA, needOf, prey, whyNot, type Ctx } from './game'
 
 export const STAGE_ROWS = 16
@@ -173,6 +173,69 @@ export const SPRITES = {
   ],
 }
 const SPRITE_W = SPRITES.host[0]!.length
+
+// ─── wizards to pick from ───────────────────────────────────────────────────
+// Same size as the classic sprites, facing right, staff and orb in the same place.
+// H headwear (head color), h its trim, S skin, E eyes, L hair, B beard, R/r coat, T staff, O orb.
+const BODY = ['.RRRRRRRRST', '.RRRRRRRR.T', '.RRrRRRrR.T', '.RRrRRRrR.T', 'RRRrRRRrRRT', 'RRRRRRRRRRT', '.rr....rr.T']
+export type Figure = { name: string; hair: number; skin: number; rows: string[] }
+/** Different genders, ages and skin tones; each wears something in the head color. */
+export const FIGURES: Figure[] = [
+  { name: 'white beard, pointed hat', hair: 0xeeeeee, skin: 0xf2c9a0, rows: ['....H......', '...HH......', '...HHH.....', '..HHhHH....', '..HHHHH...O', '.HHHHHHH..T', '...SSSS...T', '...SESE...T', '...BBBB...T', '..RBBBBR..T', '.RRRBBRRRST', ...BODY.slice(1)] },
+  { name: 'braids, pointed hat', hair: 0x1a1210, skin: 0x7a4a2a, rows: ['.....H.....', '....HH.....', '....HHH....', '...HHHH....', '...HhhH...O', '.HHHHHHHH.T', '..LSSSSL..T', '..LSESEL..T', '..LSSSSL..T', '..LRRRRL..T', '.RLRRRRLRST', '.RLRRRRLR.T', ...BODY.slice(2)] },
+  { name: 'curls, headband', hair: 0x2a1a10, skin: 0x4e2e1a, rows: ['...........', '...........', '...LLLL....', '..LLLLLL...', '.LLLLLLLL.O', '.LLHHHHLL.T', '.LLSSSSLL.T', '..LSESES..T', '...SSSS...T', '..RRRRRR..T', ...BODY] },
+  { name: 'headscarf', hair: 0x2a1a10, skin: 0xc68a5c, rows: ['...........', '...........', '...HHHH....', '..HHHHHH...', '..HHHHHH..O', '..HhhhhH..T', '..HSSSSH..T', '..HSESEH..T', '..HSSSSH..T', '.HHHSSHHH.T', ...BODY] },
+  { name: 'turban, mustache', hair: 0x1a1210, skin: 0xa0663e, rows: ['...........', '...........', '...HHHH....', '..HHHHHH...', '..HHhHHH..O', '..HHHHHH..T', '...SSSS...T', '...SESE...T', '...BSSB...T', '..RBBBBR..T', ...BODY] },
+  { name: 'goatee, wide brim', hair: 0x2a1a10, skin: 0x5e3820, rows: ['...........', '...........', '...HHHH....', '...HHHH....', '..hhhhhh..O', '.HHHHHHHH.T', '..SSSSSS..T', '..SSESES..T', '..SSSSSS..T', '..RRBBRR..T', '.RRRBBRRRST', ...BODY.slice(1)] },
+  { name: 'grey hair, pointed hat', hair: 0xb8b8c0, skin: 0xf6d5b8, rows: ['.....H.....', '....HH.....', '...HHH.....', '..HHHHH....', '.HHHHHHH..O', '..LSSSSL..T', '..LSSSSL..T', '..LSESEL..T', '...SSSS...T', '..RhhhhR..T', ...BODY] },
+  { name: 'black hair, beanie', hair: 0x141014, skin: 0xe8c49a, rows: ['...........', '...........', '....h......', '...HHHH....', '..HHHHHH..O', '..hhhhhh..T', '..LSSSSL..T', '..LSESEL..T', '...SSSS...T', '..RRRRRR..T', ...BODY] },
+  { name: 'long hair and beard', hair: 0x6a3a22, skin: 0xd8a47a, rows: ['....H......', '...HH......', '...HHH.....', '..HHhHH....', '.HHHHHHH..O', '.LLSSSSL..T', '.LLSESEL..T', '.LLBSSBL..T', '.LLBBBBL..T', '.LRBBBBR..T', '.LRRBBRRRST', ...BODY.slice(1)] },
+  { name: 'short hair, beret', hair: 0x2a1a10, skin: 0x8a5a3a, rows: ['...........', '...........', '...HHHHH...', '..HHHHHHh..', '...LLLLL..O', '..LLSSSS..T', '..LSESES..T', '...SSSS...T', '....SS....T', '..RRRRRR..T', ...BODY] },
+]
+/** Coat colors, then head colors (hat, headscarf, turban, band). */
+export const COATS = [0x2b44b8, 0xc0304a, 0x3b8f33, 0x6a3ab0, 0xe8dcc0, 0x2a7a8a, 0x4a4a54, 0xe08a3a]
+export const HEADS = [0x3355dd, 0x7a1f3d, 0x2f6a2a, 0x4a2a7a, 0xf0e6c8, 0x1e1e24, 0xc9a040, 0x5cb8e8]
+
+/** The palette of a picked wizard, keyed like the sprites. */
+function lookPalette(look: Look): Record<string, number> {
+  const f = FIGURES[look.figure] ?? FIGURES[0]!
+  const coat = COATS[look.coat] ?? COATS[0]!
+  const head = HEADS[look.head] ?? HEADS[0]!
+  return {
+    R: coat,
+    r: mix(coat, 0x000000, 0.35),
+    O: mix(coat, 0xffffff, 0.6),
+    H: head,
+    h: mix(head, 0xffffff, 0.45),
+    S: f.skin,
+    L: f.hair,
+    B: f.hair,
+    T: 0x8b5a2b,
+    E: f.skin < 0x900000 ? 0x0a0606 : 0x222222,
+  }
+}
+
+/** The name's color for a picked wizard: the coat, lifted to read on a dark page; null without one. */
+export function lookColor(look: Look | undefined): string | null {
+  if (!look) return null
+  return `#${mix(COATS[look.coat] ?? COATS[0]!, 0xffffff, 0.35).toString(16).padStart(6, '0')}`
+}
+
+/** The picker's portrait: one wizard facing right, on a dusk sky and a strip of grass. */
+export const PORTRAIT_W = SPRITE_W + 2
+export const PORTRAIT_H = SPRITES.host.length + 2
+export function drawPortrait(look: Look): Uint32Array {
+  const c: Canvas = { w: PORTRAIT_W, px: new Uint32Array(PORTRAIT_W * PORTRAIT_H), ox: 0, oy: 0 }
+  for (let y = 0; y < PORTRAIT_H; y++) for (let x = 0; x < PORTRAIT_W; x++) put(c, x, y, mix(0x141a2e, 0x2b1a45, y / PORTRAIT_H))
+  for (let x = 0; x < PORTRAIT_W; x++) put(c, x, PORTRAIT_H - 1, COLORS.grass[x % 2]!)
+  wizard({ ...c, ox: 1, oy: 1 - SPRITE_TOP }, 'host', 0, { orb: lookPalette(look).O!, look })
+  return c.px
+}
+
+/** A side's palette: its picked wizard's, or the classic one. */
+function paletteOf(side: Side, look?: Look): Record<string, number> {
+  return look ? lookPalette(look) : (COLORS[side] as Record<string, number>)
+}
 
 const ICONS: Record<Element, string[]> = {
   fire: ['..a..', '.aa..', '.aba.', 'abbba', 'abwba', '.aaa.'],
@@ -380,14 +443,17 @@ type Pose = {
   dy?: number
   /** In the Avatar State: eyes aglow. */
   glow?: boolean
+  /** The wizard they picked; absent: the classic sprite. */
+  look?: Look
 }
 
-function spriteRows(side: Side) {
-  return side === 'guest' ? SPRITES.guest.map(r => [...r].reverse().join('')) : SPRITES.host
+function spriteRows(side: Side, look?: Look) {
+  const rows = look ? (FIGURES[look.figure] ?? FIGURES[0]!).rows : SPRITES[side]
+  return side === 'guest' ? rows.map(r => [...r].reverse().join('')) : rows
 }
 
 function pixelColor(side: Side, ch: string, pose: Pose) {
-  const pal = COLORS[side] as Record<string, number>
+  const pal = paletteOf(side, pose.look)
   if (ch === 'O') return pose.orb
   if (ch === 'E' && pose.glow) return COLORS.avatar.eye
   if (ch === 'E' && pose.blink) return pal.S!
@@ -395,7 +461,7 @@ function pixelColor(side: Side, ch: string, pose: Pose) {
 }
 
 function wizard(c: Canvas, side: Side, x0: number, pose: Pose) {
-  const rows = spriteRows(side)
+  const rows = spriteRows(side, pose.look)
   const dir = side === 'host' ? 1 : -1
   const top = SPRITE_TOP + (pose.dy ?? 0)
   if (pose.fall) return fallen(c, side, rows, x0, pose)
@@ -409,7 +475,7 @@ function wizard(c: Canvas, side: Side, x0: number, pose: Pose) {
     }),
   )
   if (!pose.victory) return
-  const pal = COLORS[side]
+  const pal = paletteOf(side, pose.look) as typeof COLORS.host
   const fx = x0 + front
   for (let y = -4; y <= 12; y++) put(c, fx, top + y, pose.tint ?? pal.T)
   for (const [x, y] of [[-dir, 9], [-dir, 8], [0, 7]] as const) put(c, fx + x, top + y, pose.tint ?? pal.R)
@@ -714,8 +780,8 @@ function risingRocks(c: Canvas, cx: number, pt: number, seed: number) {
 }
 
 /** A glowing outline round a sprite drawn at x0, top. */
-function auraOutline(c: Canvas, side: Side, x0: number, top: number, color: number) {
-  const rows = spriteRows(side)
+function auraOutline(c: Canvas, side: Side, x0: number, top: number, color: number, look?: Look) {
+  const rows = spriteRows(side, look)
   const solid = (x: number, y: number) => (rows[y]?.[x] ?? '.') !== '.'
   for (let y = -1; y <= rows.length; y++) {
     for (let x = -1; x <= SPRITE_W; x++) {
@@ -955,13 +1021,15 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
 
     const blink = (clock + (side === 'host' ? 0 : 1400)) % 3300 < 130
     const flicker = rnd(seed, side === 'host' ? 3 : 4, Math.floor(clock / 200)) > 0.7
-    let orb: number = p.picked ? COLORS.orbPicked : flicker ? mix(COLORS[side].O, 0xffffff, 0.5) : COLORS[side].O
+    const look = p.look
+    const ownOrb = paletteOf(side, look).O!
+    let orb: number = p.picked ? COLORS.orbPicked : flicker ? mix(ownOrb, 0xffffff, 0.5) : ownOrb
     if (playing && t < CHARGE_END) orb = orbColor(last.picks[pid]!)
     const victorious = side === winnerSide && tt !== undefined && tt >= VICTORY_AT
     const hop = victorious && Math.floor(clock / 350) % 2 === 0 ? -1 : 0
     const tint = hitDone && t < PUSH_END + 300 && Math.floor(t / 66) % 2 === 0 ? COLORS.hit : undefined
     if (side === deadSide && fall > 0) {
-      wizard(c, side, xs[side], { orb: COLORS[side].O, fall, ...(tint ? { tint } : {}) })
+      wizard(c, side, xs[side], { orb: ownOrb, fall, ...(look ? { look } : {}), ...(tint ? { tint } : {}) })
     } else {
       // The Avatar State: rays and rising rocks as it enters, a sphere of the elements, a glowing outline.
       const up = lift(side)
@@ -975,12 +1043,13 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
           risingRocks(c, body(side).x, pt, seed)
         }
         avatarSphere(c, centre, formed, view.now, seed, false)
-        auraOutline(c, side, xs[side], top, COLORS.avatar.aura)
+        auraOutline(c, side, xs[side], top, COLORS.avatar.aura, look)
       }
       wizard(c, side, xs[side], {
         orb: victorious ? COLORS.spark[0]! : orb,
         blink,
         dy: hop + up,
+        ...(look ? { look } : {}),
         ...(glow ? { glow } : {}),
         ...(victorious ? { victory: true } : {}),
         ...(tint ? { tint } : {}),
@@ -1507,17 +1576,24 @@ const CARD_W = CARD_COLS - 1
  * A card's face at the canvas offset: frame, drawing, cost as mana pips (red ones short of it),
  * and past the cost, dim pips for mana it needs but does not spend.
  */
-function face(c: Canvas, a: Action, now: number, edge: number, cost: number, need: number, short: boolean, big = false, lit = false) {
+function face(c: Canvas, a: Action, now: number, edge: number, cost: number, need: number, short: boolean, big = false, lit = false, width = CARD_W) {
   for (let y = 0; y < CARD_PX_H; y++) {
-    for (let x = 0; x < CARD_W; x++) {
-      const corner = (x === 0 || x === CARD_W - 1) && (y === 0 || y === CARD_PX_H - 1)
-      if (!corner) put(c, x, y, x === 0 || y === 0 || x === CARD_W - 1 || y === CARD_PX_H - 1 ? edge : lit ? COLORS.cardLit : COLORS.card)
+    for (let x = 0; x < width; x++) {
+      const corner = (x === 0 || x === width - 1) && (y === 0 || y === CARD_PX_H - 1)
+      if (!corner) put(c, x, y, x === 0 || y === 0 || x === width - 1 || y === CARD_PX_H - 1 ? edge : lit ? COLORS.cardLit : COLORS.card)
     }
   }
-  art(c, a, now, big)
+  // A wider card keeps its drawing in the middle.
+  const inner = centred(c, width)
+  art(inner, a, now, big)
   for (let k = 0; k < Math.max(cost, need); k++) {
-    for (let y = 7; y <= 8; y++) put(c, 2 + k * 2, y, short ? COLORS.manaShort : k < cost ? COLORS.mana : COLORS.gemGlow)
+    for (let y = 7; y <= 8; y++) put(inner, 2 + k * 2, y, short ? COLORS.manaShort : k < cost ? COLORS.mana : COLORS.gemGlow)
   }
+}
+
+/** The canvas shifted so a card's drawing (CARD_W wide) sits in the middle of one `width` wide. */
+function centred(c: Canvas, width: number): Canvas {
+  return { ...c, ox: c.ox + Math.floor((width - CARD_W) / 2) }
 }
 
 const edgeOf = (a: Action, big: boolean) => (big || a === 'avatar' ? COLORS.cardGold : COLORS.cardEdge)
@@ -1541,22 +1617,22 @@ function hoverRing(c: Canvas, now: number, width = CARD_W) {
 }
 
 /** Repaints a card's frame: `color(i)` for the i-th pixel round it. */
-function reframe(c: Canvas, color: (i: number) => number) {
+function reframe(c: Canvas, color: (i: number) => number, width = CARD_W) {
   let i = 0
   for (let y = 0; y < CARD_PX_H; y++) {
-    for (let x = 0; x < CARD_W; x++) {
-      const corner = (x === 0 || x === CARD_W - 1) && (y === 0 || y === CARD_PX_H - 1)
-      if (!corner && (x === 0 || y === 0 || x === CARD_W - 1 || y === CARD_PX_H - 1)) put(c, x, y, color(i++))
+    for (let x = 0; x < width; x++) {
+      const corner = (x === 0 || x === width - 1) && (y === 0 || y === CARD_PX_H - 1)
+      if (!corner && (x === 0 || y === 0 || x === width - 1 || y === CARD_PX_H - 1)) put(c, x, y, color(i++))
     }
   }
 }
 
 /** Chaos on a card, while it holds: the volcano sets the elements ablaze, the eclipse burns round them. */
-function chaosFrame(c: Canvas, a: Action, now: number, duel: Duel | undefined) {
+function chaosFrame(c: Canvas, a: Action, now: number, duel: Duel | undefined, width = CARD_W) {
   if (!duel || !isElement(a)) return
   const { lava, corona } = COLORS.chaos
-  if (holds(duel, 'volcano')) reframe(c, i => lava[(i + Math.floor(now / 90)) % 3]!)
-  else if (holds(duel, 'eclipse')) reframe(c, i => ((i + Math.floor(now / 140)) % 4 ? corona : 0xffd0a0))
+  if (holds(duel, 'volcano')) reframe(c, i => lava[(i + Math.floor(now / 90)) % 3]!, width)
+  else if (holds(duel, 'eclipse')) reframe(c, i => ((i + Math.floor(now / 140)) % 4 ? corona : 0xffd0a0), width)
 }
 
 /** Bottom right of an element's card: the element it beats, which the eclipse turns round. */
@@ -1576,9 +1652,9 @@ function crackCard(c: Canvas) {
 }
 
 /** Greys a card's pixels, `x0` to `x0 + CARD_W`, keeping the red of a missing mana and any crack. */
-function greyOut(px: Uint32Array, w: number, x0: number) {
+function greyOut(px: Uint32Array, w: number, x0: number, width = CARD_W) {
   for (let y = 0; y < CARD_PX_H; y++) {
-    for (let x = x0; x < x0 + CARD_W; x++) {
+    for (let x = x0; x < x0 + width; x++) {
       const at = y * w + x
       const col = px[at]!
       if (col && col !== COLORS.manaShort && col !== COLORS.chaos.crack) px[at] = grey(col)
@@ -1590,26 +1666,29 @@ function greyOut(px: Uint32Array, w: number, x0: number) {
  * The pane's action cards: a little animated drawing each, cost as mana pips.
  * What `p` may not pick is grey, with the rounds left in red when on cooldown.
  * The card at `hovered` (under the pointer) lights up and plays faster, when it may be picked.
+ * `cols`: each card's slot, gap included; wider than CARD_COLS stretches the card, drawing in the middle.
  */
-export function drawCards(actions: Action[], p: Player | undefined, now: number, ctx: Ctx = {}, hovered = -1): Uint32Array {
-  const w = actions.length * CARD_COLS
+export function drawCards(actions: Action[], p: Player | undefined, now: number, ctx: Ctx = {}, hovered = -1, cols = CARD_COLS): Uint32Array {
+  const w = actions.length * cols
+  const width = cols - 1
   const px = new Uint32Array(w * CARD_PX_H)
   actions.forEach((a, i) => {
-    const c: Canvas = { w, px, ox: i * CARD_COLS, oy: 0 }
+    const c: Canvas = { w, px, ox: i * cols, oy: 0 }
+    const inner = centred(c, width)
     const why = p ? whyNot(p, a, ctx) : 'not seated'
     const big = boosted(a, p)
     const lit = i === hovered && !why
     const t = lit ? now * 2 : now
-    face(c, a, t + i * 137, edgeOf(a, big), costOf(a, p), needOf(a, p), !!why?.startsWith('needs'), big, lit)
-    preyMark(c, a, ctx.duel)
-    if (!big) chaosFrame(c, a, now, ctx.duel)
-    if (lit) hoverRing(c, now)
+    face(c, a, t + i * 137, edgeOf(a, big), costOf(a, p), needOf(a, p), !!why?.startsWith('needs'), big, lit, width)
+    preyMark(inner, a, ctx.duel)
+    if (!big) chaosFrame(c, a, now, ctx.duel, width)
+    if (lit) hoverRing(c, now, width)
     if (why) {
-      greyOut(px, w, i * CARD_COLS)
+      greyOut(px, w, i * cols, width)
       const left = cooldownOf(p, a)
-      if (left > 0) glyphs(c, GLYPHS[String(left)]!, 3, 2, COLORS.cooldown)
+      if (left > 0) glyphs(inner, GLYPHS[String(left)]!, 3, 2, COLORS.cooldown)
     }
-    if (a === 'shield' && ctx.duel && holds(ctx.duel, 'quake')) crackCard(c)
+    if (a === 'shield' && ctx.duel && holds(ctx.duel, 'quake')) crackCard(inner)
   })
   return px
 }

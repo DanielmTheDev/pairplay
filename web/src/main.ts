@@ -1,11 +1,30 @@
 // The page: a lobby (name, host or join), then the duel. Pixels come from the
 // same scene code the terminal pane draws; the link speaks the same protocol.
 
-import type { Action, Conn } from '../../types'
-import { CHAOS_INFO, MAX_MANA, chaosNow, legal } from '../../hooks/game'
+import type { Action, Conn, Look } from '../../types'
+import { CHAOS_INFO, MAX_MANA, chaosNow, isLook, legal, type Intent } from '../../hooks/game'
 import { publishUrl } from '../../hooks/protocol'
 import { CHAOS_LOOK, RULE_CARDS, RULE_PAGES, type RuleLine } from '../../hooks/rules'
-import { CARD_COLS, FRAME_MS, REMATCH_COLS, drawCards, drawRematch, drawRuleCards, drawStage, drawWheel, stageColumns } from '../../hooks/scene'
+import {
+  CARD_COLS,
+  COATS,
+  FIGURES,
+  FRAME_MS,
+  GROUND_Y,
+  HEADS,
+  PORTRAIT_W,
+  REMATCH_COLS,
+  SPRITE_TOP,
+  STAGE_PX_H,
+  drawCards,
+  drawPortrait,
+  drawRematch,
+  drawRuleCards,
+  drawStage,
+  drawWheel,
+  lookColor,
+  stageColumns,
+} from '../../hooks/scene'
 import { Link, timers, type Snapshot } from './link'
 import { blit } from './pixels'
 import { connect } from './ws'
@@ -20,9 +39,18 @@ const GUEST_KEY = 'pairplay.guest'
 // The seat: one per tab, so two tabs can play each other, and a reload keeps it.
 const SEAT_KEY = 'pairplay.seat'
 const SESSION_KEY = 'pairplay.session'
+// The wizard picked here: kept for every room this browser joins.
+const LOOK_KEY = 'pairplay.look'
 
 const STAGE_COLS = stageColumns(64)
 const PER_ROW = 4
+/** The wizards stand this far in from the edges, this wide (scene.ts). */
+const WIZARD_IN = 2
+const WIZARD_W = 11
+/** Narrower than this, the eight cards break into two rows of four. */
+const ONE_ROW_MIN = 560
+/** Each card's slot when two rows of four fill the stage's width: wider cards, same height. */
+const WIDE_COLS = STAGE_COLS / PER_ROW
 const CARDS: { action: Action; key: string }[] = [
   { action: 'fire', key: '1' },
   { action: 'water', key: '2' },
@@ -33,7 +61,15 @@ const CARDS: { action: Action; key: string }[] = [
   { action: 'heal', key: 'h' },
   { action: 'avatar', key: 'a' },
 ]
-const ROWS = [CARDS.slice(0, PER_ROW), CARDS.slice(PER_ROW)]
+
+/** The cards as the page is wide now: one row of eight, or two of four; both as wide as the stage. */
+function cardLayout() {
+  const width = document.getElementById('app')?.clientWidth ?? 0
+  return width >= ONE_ROW_MIN
+    ? { rows: [CARDS], cols: CARD_COLS }
+    : { rows: [CARDS.slice(0, PER_ROW), CARDS.slice(PER_ROW)], cols: WIDE_COLS }
+}
+let layout = cardLayout()
 
 function stored(storage: Storage, key: string, make: () => string) {
   const v = storage.getItem(key) ?? make()
@@ -49,6 +85,16 @@ let flash = ''
 let rulesPage: number | null = null
 let hover: { row: number; i: number } | null = null
 let dirty = true
+let picking = false
+
+function savedLook(): Look | undefined {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(LOOK_KEY) ?? 'null')
+    return isLook(raw) ? raw : undefined
+  } catch {
+    return undefined
+  }
+}
 
 const app = document.getElementById('app')!
 
@@ -56,6 +102,13 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const pct = (cols: number) => `${(100 * cols) / STAGE_COLS}%`
 
 function makeLink(name: string) {
+  const l = newLink(name)
+  const look = savedLook()
+  if (look) l.setLook(look)
+  return l
+}
+
+function newLink(name: string) {
   return new Link({
     id: seatId,
     name,
@@ -150,7 +203,7 @@ function room() {
   app.innerHTML = `
     <div class="row spread">
       <h1 id="title"></h1>
-      <div class="row"><button id="rules">📖 rules <span class="dim">b</span></button><button id="leave">leave</button></div>
+      <div class="row"><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave</button></div>
     </div>
     <div id="invite" class="invite dim"></div>
     <div id="peers" class="dim"></div>
@@ -158,11 +211,20 @@ function room() {
     <canvas id="stage"></canvas>
     <div id="banner"></div>
     <div id="players" class="players"></div>
+    <div id="ask"></div>
     <div id="play"></div>
     <div id="book"></div>
     <div id="flash" class="dim"></div>
     <div id="log" class="log"></div>
-    <form id="say" class="row" style="margin-top:8px"><input id="msg" maxlength="500" placeholder="message to the other player" /><button>send</button></form>`
+    <form id="say" class="row" style="margin-top:8px"><input id="msg" maxlength="500" placeholder="message to the other player" /><button>send</button></form>
+    <div id="picker" class="overlay" hidden></div>`
+  picking = false
+  document.getElementById('restart')!.onclick = () => void ask({ kind: 'restart' })
+  const stage = document.getElementById('stage') as HTMLCanvasElement
+  stage.onclick = e => {
+    if (onMyWizard(stage, e)) openPicker()
+  }
+  stage.onmousemove = e => (stage.style.cursor = onMyWizard(stage, e) ? 'pointer' : '')
   document.getElementById('leave')!.onclick = () => {
     link?.leave()
     link = undefined
@@ -187,9 +249,89 @@ function toggleRules() {
 }
 
 async function cast(action: Action | 'rematch') {
+  return ask(action === 'rematch' ? { kind: 'rematch' } : { kind: 'act', action })
+}
+
+async function ask(intent: Intent) {
   if (!link) return
-  flash = await link.act(action === 'rematch' ? { kind: 'rematch' } : { kind: 'act', action })
+  flash = await link.act(intent)
   dirty = true
+}
+
+// ─── the wizard picker ──────────────────────────────────────────────────────
+
+/** Whether the pointer is on this player's own wizard, on the stage. */
+function onMyWizard(stage: HTMLCanvasElement, e: MouseEvent) {
+  const l = link
+  if (!l?.room || l.spectating || !l.duel.players[l.me]) return false
+  const x = (e.offsetX / stage.clientWidth) * STAGE_COLS
+  const y = (e.offsetY / stage.clientHeight) * STAGE_PX_H
+  const left = Object.keys(l.duel.players)[0] === l.me
+  const x0 = left ? WIZARD_IN : STAGE_COLS - WIZARD_IN - WIZARD_W
+  return x >= x0 && x < x0 + WIZARD_W && y >= SPRITE_TOP - 4 && y <= GROUND_Y
+}
+
+function myLook(): Look {
+  const l = link!
+  const left = Object.keys(l.duel.players)[0] === l.me
+  return l.duel.players[l.me]?.look ?? savedLook() ?? { figure: 0, coat: left ? 0 : 1, head: left ? 0 : 1 }
+}
+
+function pickLook(look: Look) {
+  try {
+    localStorage.setItem(LOOK_KEY, JSON.stringify(look))
+  } catch {
+    // Private window: the pick still goes to the room.
+  }
+  link?.setLook(look)
+  renderPicker(look)
+  dirty = true
+}
+
+function openPicker() {
+  picking = true
+  renderPicker(myLook())
+  document.getElementById('picker')!.hidden = false
+  ;(document.getElementById('pick-done') as HTMLButtonElement | null)?.focus()
+}
+
+function closePicker() {
+  picking = false
+  const el = document.getElementById('picker')
+  if (el) el.hidden = true
+}
+
+function renderPicker(look: Look) {
+  const el = document.getElementById('picker')
+  if (!el) return
+  const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
+  const circles = (list: number[], key: 'coat' | 'head') =>
+    list
+      .map((c, i) => `<button class="swatch${i === look[key] ? ' on' : ''}" data-${key}="${i}" aria-pressed="${i === look[key]}" aria-label="${key} color ${i + 1}" style="background:${hex(c)}"></button>`)
+      .join('')
+  el.innerHTML = `
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+      <div class="row spread"><h2 id="pick-title">Choose your wizard</h2><button id="pick-done">done <span class="dim">esc</span></button></div>
+      <div class="picker">
+        <canvas id="pick-big" class="portrait big"></canvas>
+        <div class="picks">
+          <div class="figures">${FIGURES.map((f, i) => `<button class="figure${i === look.figure ? ' on' : ''}" data-figure="${i}" aria-pressed="${i === look.figure}" aria-label="${f.name}"><canvas class="portrait" data-portrait="${i}"></canvas></button>`).join('')}</div>
+          <div class="label">coat</div>
+          <div class="swatches">${circles(COATS, 'coat')}</div>
+          <div class="label">head</div>
+          <div class="swatches">${circles(HEADS, 'head')}</div>
+        </div>
+      </div>
+    </div>`
+  blit(document.getElementById('pick-big') as HTMLCanvasElement, drawPortrait(look), PORTRAIT_W)
+  el.querySelectorAll<HTMLCanvasElement>('[data-portrait]').forEach(c => blit(c, drawPortrait({ ...look, figure: Number(c.dataset.portrait) }), PORTRAIT_W))
+  el.querySelectorAll<HTMLButtonElement>('[data-figure]').forEach(b => (b.onclick = () => pickLook({ ...look, figure: Number(b.dataset.figure) })))
+  el.querySelectorAll<HTMLButtonElement>('[data-coat]').forEach(b => (b.onclick = () => pickLook({ ...look, coat: Number(b.dataset.coat) })))
+  el.querySelectorAll<HTMLButtonElement>('[data-head]').forEach(b => (b.onclick = () => pickLook({ ...look, head: Number(b.dataset.head) })))
+  document.getElementById('pick-done')!.onclick = closePicker
+  el.onclick = e => {
+    if (e.target === el) closePicker()
+  }
 }
 
 /** Sets innerHTML only when it changed: keeps hover, selection and scroll alive. */
@@ -232,18 +374,40 @@ function renderText(playing: boolean) {
       : '',
   )
   const ids = Object.keys(g.players)
+  // One line under the stage: each name on its wizard's side, in its coat color.
   set(
     'players',
     Object.entries(g.players)
       .map(([id, p]) => {
-        const color = id === ids[0] ? 'var(--host)' : 'var(--guest)'
-        const state = playing || g.winner ? '' : p.picked ? '✦ ' : '… '
+        const left = id === ids[0]
+        const color = lookColor(p.look) ?? (left ? 'var(--host)' : 'var(--guest)')
+        const state = playing || g.winner ? '' : p.picked ? '✦' : '…'
         const mana = '◆'.repeat(Math.max(0, p.mana)) + '◇'.repeat(Math.max(0, MAX_MANA - p.mana))
         const t = timers(p).map(x => ` · ${x}`).join('')
-        return `<div><b style="color:${color}">${esc(id === l.me ? `${p.name} (you)` : p.name)}</b> <span class="dim">${state}</span><span class="mana">${mana}</span><span class="timers">${esc(t)}</span></div>`
+        const name = `<b style="color:${color}">${esc(p.name)}</b>${id === l.me ? ' <span class="dim">(you)</span>' : ''}`
+        const rest = `<span class="dim">${state}</span> <span class="mana">${mana}</span><span class="timers">${esc(t)}</span>`
+        return `<div class="${left ? 'left' : 'right'}">${left ? `${name} ${rest}` : `${rest} ${name}`}</div>`
       })
       .join(''),
   )
+  // Starting over mid-duel: asked, or asked of me.
+  const asker = g.restart
+  const seatedMe = !!g.players[l.me]
+  set(
+    'ask',
+    !asker || !seatedMe || g.winner !== undefined
+      ? ''
+      : asker === l.me
+        ? `<div class="ask row">↻ You asked to restart. Waiting for ${esc(Object.entries(g.players).find(([id]) => id !== l.me)?.[1].name ?? 'the other player')}… <button id="ask-cancel">cancel</button></div>`
+        : `<div class="ask row"><span><b>${esc(l.nameOf(asker))}</b> wants to restart the duel.</span> <button id="ask-yes">accept <span class="dim">y</span></button><button id="ask-no">decline</button></div>`,
+  )
+  const on = (id: string, fn: () => void) => {
+    const el = document.getElementById(id)
+    if (el) el.onclick = fn
+  }
+  on('ask-cancel', () => void ask({ kind: 'decline' }))
+  on('ask-yes', () => void ask({ kind: 'restart' }))
+  on('ask-no', () => void ask({ kind: 'decline' }))
   // The cards, or the rematch, or the rulebook in their place.
   const book = rulesPage === null ? null : (RULE_PAGES[rulesPage] ?? RULE_PAGES[0]!)
   const you = g.players[l.me]
@@ -272,23 +436,24 @@ function renderText(playing: boolean) {
       document.getElementById('again')!.onclick = again
       document.getElementById('rematch')!.onclick = again
     } else {
+      // As wide as the stage: one row of eight, or two of four when the page is narrow.
       const keys = (row: typeof CARDS) =>
-        `<div class="keys" style="width:${pct(row.length * CARD_COLS)}">${row
+        `<div class="keys">${row
           .map(c => `<span style="width:${100 / row.length}%;${you && legal(you, c.action, { duel: g }) ? 'color:var(--text)' : ''}">${c.key} ${c.action}</span>`)
           .join('')}</div>`
       set(
         'play',
-        ROWS.map((row, i) => `<canvas class="cards" data-row="${i}" style="width:${pct(row.length * CARD_COLS)}"></canvas>${keys(row)}`).join('') +
+        layout.rows.map((row, i) => `<canvas class="cards" data-row="${i}" data-cols="${layout.cols}"></canvas>${keys(row)}`).join('') +
           `<button id="pass" style="margin-top:6px">pass <span class="dim">p</span></button>`,
       )
       document.getElementById('pass')!.onclick = () => void cast('pass')
       document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards').forEach(c => {
         const row = Number(c.dataset.row)
-        const at = (e: MouseEvent) => Math.floor(((e.offsetX / c.clientWidth) * c.width) / CARD_COLS)
+        const at = (e: MouseEvent) => Math.floor(((e.offsetX / c.clientWidth) * c.width) / layout.cols)
         c.onmousemove = e => (hover = { row, i: at(e) })
         c.onmouseleave = () => (hover = null)
         c.onclick = e => {
-          const card = ROWS[row]?.[at(e)]
+          const card = layout.rows[row]?.[at(e)]
           if (card) void cast(card.action)
         }
       })
@@ -327,8 +492,9 @@ function frame() {
   const you = g.players[link.me]
   document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards[data-row]').forEach(c => {
     const row = Number(c.dataset.row)
-    const actions = ROWS[row]!.map(x => x.action)
-    blit(c, drawCards(actions, you, now, { duel: g }, hover?.row === row ? hover.i : -1), actions.length * CARD_COLS)
+    const actions = layout.rows[row]?.map(x => x.action)
+    if (!actions) return
+    blit(c, drawCards(actions, you, now, { duel: g }, hover?.row === row ? hover.i : -1, layout.cols), actions.length * layout.cols)
   })
   document.querySelectorAll<HTMLCanvasElement>('#book canvas.rulecards').forEach(c => {
     const row = RULE_CARDS.slice(Number(c.dataset.row) * PER_ROW, (Number(c.dataset.row) + 1) * PER_ROW)
@@ -343,6 +509,10 @@ function frame() {
 document.addEventListener('keydown', e => {
   if (!link?.room || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === 'INPUT') return
   const k = e.key.toLowerCase()
+  if (picking) return void (k === 'escape' && closePicker())
+  if (k === 'n') return void ask({ kind: 'restart' })
+  const asker = link.duel.restart
+  if (k === 'y' && asker && asker !== link.me) return void ask({ kind: 'restart' })
   if (k === 'b') return toggleRules()
   if (rulesPage !== null && /^[1-9]$/.test(k) && RULE_PAGES[Number(k) - 1]) return void ((rulesPage = Number(k) - 1), (dirty = true))
   if (k === 'r' && link.duel.winner !== undefined) return void cast('rematch')
@@ -356,6 +526,15 @@ document.addEventListener('visibilitychange', () => {
 })
 
 setInterval(frame, FRAME_MS)
+
+// The cards follow the page's width: redraw them when it crosses the breakpoint.
+addEventListener('resize', () => {
+  const next = cardLayout()
+  if (next.cols === layout.cols) return
+  layout = next
+  hover = null
+  dirty = true
+})
 
 const saved = sessionStorage.getItem(SESSION_KEY)
 const name = localStorage.getItem(NAME_KEY)

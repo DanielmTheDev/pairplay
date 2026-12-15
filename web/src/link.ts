@@ -3,7 +3,7 @@
 // host is the referee: it holds the hidden picks and decides every round.
 // No DOM here: the page (main.ts) reads the public fields and calls the verbs.
 
-import type { Action, Conn, Duel, LogLine, Peer, Player } from '../../types'
+import type { Action, Conn, Duel, Look, LogLine, Peer, Player } from '../../types'
 import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, seat, summary, whyNot, type Intent } from '../../hooks/game'
 import { PING_MS, PROTOCOL, livePeers, makeRoomCode, normalizeRoomCode, parseLine, retryDelay, type Envelope } from '../../hooks/protocol'
 import { CHAOS_MS, roundMs, type StageView } from '../../hooks/scene'
@@ -62,6 +62,8 @@ export class Link {
   private pending: { intent: Intent; states: number; tries: number } | undefined
   private statesSeen = 0
   private generation = 0
+  /** The wizard picked here, sent to the host until the duel shows it. */
+  private look: Look | undefined
 
   constructor(private d: Deps) {}
 
@@ -147,6 +149,24 @@ export class Link {
     return describe(intent)
   }
 
+  /** Picks this player's wizard: kept for the next room, sent as soon as there is a seat. */
+  setLook(look: Look) {
+    this.look = look
+    this.syncLook()
+  }
+
+  /** Whether the duel already shows the picked wizard (or none is picked). */
+  private lookShown() {
+    const want = this.look
+    const has = this.duel.players[this.me]?.look
+    return !want || (!!has && has.figure === want.figure && has.coat === want.coat && has.head === want.head)
+  }
+
+  private syncLook() {
+    if (!this.room || !this.duel.players[this.me] || this.lookShown() || this.pending?.intent.kind === 'look') return
+    void this.act({ kind: 'look', look: this.look! })
+  }
+
   snapshot(): Snapshot | null {
     if (!this.room) return null
     return { room: this.room, duel: this.duel, picks: this.picks, mine: this.mine, log: this.log.slice(-50) }
@@ -202,6 +222,7 @@ export class Link {
     this.mine = null
     this.addLog('you', `${role === 'host' ? 'hosting' : 'joined'} room ${code}`)
     this.start()
+    this.syncLook()
   }
 
   private start() {
@@ -343,6 +364,9 @@ export class Link {
           const before = this.duel
           this.duel = acceptSnapshot(before, env.payload)
           this.onDuelChange(before, this.duel)
+          // Seated now, or the host missed it: send the picked wizard.
+          if (this.pending?.intent.kind === 'look' && this.lookShown()) this.pending = undefined
+          this.syncLook()
         }
         return
     }
@@ -425,7 +449,7 @@ export class Link {
 }
 
 function describe(intent: Intent) {
-  return intent.kind === 'act' ? intent.action : 'rematch'
+  return intent.kind === 'act' ? intent.action : intent.kind
 }
 
 /** The timers that lock a move, for the line under the stage. */
