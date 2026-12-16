@@ -26,11 +26,10 @@ export function entryHtml(e: Entry, me: string): string {
         ...(r.hit ? [`${name(r.hit.id, r.hit.name)} <span style="color:${LIFE}">−${r.hit.dmg} ♥</span>${r.hit.stole ? ` <span style="color:${MANA}">1 mana stolen</span>` : ''}`] : []),
         ...r.heals.map(h => `${name(h.id, h.name)} <span class="heal">+${h.n} ♥</span>`),
       ]
-      const life = r.life.map(l => `${esc(l.name)} <span style="color:${LIFE}">♥${l.life}</span>`).join(' · ')
       return row(
         'round',
         `R${r.n}`,
-        `<span class="casts">${picks}</span><span class="arrow">→</span><span class="what">${what.length ? what.join(', ') : '<span class="dim">no damage</span>'}</span><span class="life dim">${life}</span>`,
+        `<span class="casts">${picks}</span><span class="arrow">→</span><span class="what">${what.length ? what.join(', ') : '<span class="dim">no damage</span>'}</span>`,
       )
     }
     case 'over':

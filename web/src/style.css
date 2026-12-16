@@ -86,7 +86,6 @@ canvas { image-rendering: pixelated; display: block; }
 .log .body { flex: 1; display: flex; flex-wrap: wrap; gap: 0 8px; }
 .log .round .tag { color: var(--gold); font-weight: bold; }
 .log .round .arrow { color: var(--dim); }
-.log .round .life { margin-left: auto; }
 .log .heal { color: #5cff8a; }
 .log b.seat0 { color: var(--host); }
 .log b.seat1 { color: var(--guest); }
