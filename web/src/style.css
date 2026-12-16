@@ -69,3 +69,17 @@ canvas { image-rendering: pixelated; display: block; }
 .invite code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; }
 .rules p { margin: .2em 0; min-height: 1em; white-space: pre-wrap; }
 .tabs button.on { border-color: var(--gold); }
+/* The first-time tour: a spotlight on the page, a dialog beside it. */
+#tour .spot { position: fixed; z-index: 10; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(5, 7, 16, .8); outline: 2px solid var(--gold); pointer-events: none; transition: all .25s ease; }
+#tour .tip { position: fixed; z-index: 11; width: min(340px, calc(100vw - 24px)); background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); font-family: system-ui, -apple-system, sans-serif; font-size: .92rem; line-height: 1.45; }
+#tour .tip p { margin: 0; }
+#tour .step { font-family: ui-monospace, Menlo, monospace; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+#tour h2 { margin: 0; font-size: 1.2rem; color: var(--gold); }
+#tour .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#tour .btns { display: flex; gap: 6px; }
+#tour .btns button { font-size: .85rem; padding: 4px 10px; }
+#tour .dots { display: flex; gap: 4px; }
+#tour .dots i { width: 6px; height: 6px; border-radius: 50%; background: #2a3355; display: block; }
+#tour .dots i.on { background: var(--gold); }
+#tour .tour-wheel { width: 70%; justify-self: center; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { #tour .spot { transition: none; } }

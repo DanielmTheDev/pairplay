@@ -22,10 +22,13 @@ import {
   drawRuleCards,
   drawStage,
   drawWheel,
+  CHAOS_MS,
+  WHEEL_COLS,
   lookColor,
   stageColumns,
 } from '../../hooks/scene'
 import { Link, timers, type Snapshot } from './link'
+import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
 import { connect } from './ws'
 
@@ -77,6 +80,8 @@ function stored(storage: Storage, key: string, make: () => string) {
   return v
 }
 
+// A browser seen for the first time gets the tour, once (tour.ts).
+noteVisit(localStorage, localStorage.getItem(GUEST_KEY) === null)
 stored(localStorage, GUEST_KEY, () => crypto.randomUUID())
 const seatId = stored(sessionStorage, SEAT_KEY, () => crypto.randomUUID())
 
@@ -203,7 +208,7 @@ function room() {
   app.innerHTML = `
     <div class="row spread">
       <h1 id="title"></h1>
-      <div class="row"><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave</button></div>
+      <div class="row" id="hdr"><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave</button></div>
     </div>
     <div id="invite" class="invite dim"></div>
     <div id="peers" class="dim"></div>
@@ -217,8 +222,10 @@ function room() {
     <div id="flash" class="dim"></div>
     <div id="log" class="log"></div>
     <form id="say" class="row" style="margin-top:8px"><input id="msg" maxlength="500" placeholder="message to the other player" /><button>send</button></form>
-    <div id="picker" class="overlay" hidden></div>`
+    <div id="picker" class="overlay" hidden></div>
+    <div id="tour"></div>`
   picking = false
+  touring = null
   document.getElementById('restart')!.onclick = () => void ask({ kind: 'restart' })
   const stage = document.getElementById('stage') as HTMLCanvasElement
   stage.onclick = e => {
@@ -241,6 +248,131 @@ function room() {
     msg.value = ''
   }
   dirty = true
+  // First time in a room, in this browser: the tour, once the page has drawn.
+  if (tourDue(localStorage)) setTimeout(() => link?.room && !link.spectating && startTour(), 400)
+}
+
+// ─── the first-time tour ────────────────────────────────────────────────────
+
+/** The step on screen, and when its sample chaos started; null: no tour. */
+let touring: { step: number; t0: number } | null = null
+let tourShown = ''
+
+function startTour() {
+  closePicker()
+  rulesPage = null
+  touring = { step: 0, t0: Date.now() }
+  tourShown = ''
+  dirty = true
+}
+
+function endTour() {
+  touring = null
+  tourDone(localStorage)
+  const el = document.getElementById('tour')
+  if (el) el.innerHTML = ''
+  dirty = true
+}
+
+function goTour(step: number) {
+  if (!touring) return
+  if (step >= TOUR_STEPS.length) return endTour()
+  touring = { step: Math.max(0, step), t0: Date.now() }
+  dirty = true
+}
+
+type Box = { x: number; y: number; w: number; h: number }
+const boxOf = (el: Element | null): Box | null => {
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  return { x: r.left, y: r.top, w: r.width, h: r.height }
+}
+const union = (a: Box, b: Box): Box => {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y)
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
+}
+
+/** Where a step points, on screen now. */
+function tourTarget(step: TourStep): Box | null {
+  const stage = boxOf(document.getElementById('stage'))
+  const t = step.target
+  if (t.kind === 'stage' || !stage) return stage
+  if (t.kind === 'header') return boxOf(document.getElementById('hdr'))
+  if (t.kind === 'chaos') {
+    const banner = boxOf(document.getElementById('banner'))
+    return banner && banner.h > 0 ? union(stage, banner) : stage
+  }
+  if (t.kind === 'me') {
+    const k = stage.w / STAGE_COLS
+    const left = Object.keys(link?.duel.players ?? {})[0] === link?.me
+    const x0 = left ? WIZARD_IN : STAGE_COLS - WIZARD_IN - WIZARD_W
+    return { x: stage.x + (x0 - 1) * k, y: stage.y, w: (WIZARD_W + 2) * k, h: (GROUND_Y + 2) * k }
+  }
+  // Cards: the whole hand, or the named ones with their key labels.
+  const canvases = [...document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards[data-row]')]
+  if (!canvases.length) return stage
+  if (!t.actions) return canvases.map(c => boxOf(c.nextElementSibling ?? c)!).reduce((a, b) => union(a, b), boxOf(canvases[0]!)!)
+  let box: Box | null = null
+  layout.rows.forEach((row, r) =>
+    row.forEach((card, i) => {
+      if (!t.actions!.includes(card.action)) return
+      const c = canvases[r]
+      const cb = boxOf(c ?? null)
+      const keys = boxOf(c?.nextElementSibling ?? null)
+      if (!cb) return
+      const k = cb.w / (row.length * layout.cols)
+      const one = { x: cb.x + i * layout.cols * k, y: cb.y, w: (layout.cols - 1) * k, h: cb.h + (keys?.h ?? 0) }
+      box = box ? union(box, one) : one
+    }),
+  )
+  return box ?? stage
+}
+
+/** Draws the spotlight and the dialog, and keeps them on their target as the page moves. */
+function renderTour() {
+  const el = document.getElementById('tour')
+  if (!el || !touring) return
+  const i = touring.step
+  const step = TOUR_STEPS[i]!
+  const last = i === TOUR_STEPS.length - 1
+  const key = `${i}`
+  if (tourShown !== key) {
+    tourShown = key
+    el.innerHTML = `
+      <div class="spot" id="tour-spot"></div>
+      <div class="tip" id="tour-tip" role="dialog" aria-modal="true" aria-labelledby="tour-h" aria-live="polite">
+        <div class="step">${i + 1} of ${TOUR_STEPS.length}</div>
+        <h2 id="tour-h">${esc(step.title)}</h2>
+        <p>${esc(step.text)}</p>
+        ${step.wheel ? `<canvas id="tour-wheel" class="tour-wheel"></canvas>` : ''}
+        <div class="foot">
+          <span class="dots">${TOUR_STEPS.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>
+          <span class="btns">${last ? '' : '<button id="tour-skip">skip</button>'}${i ? '<button id="tour-back">back</button>' : ''}<button id="tour-next">${last ? 'to the duel!' : 'next'}</button></span>
+        </div>
+      </div>`
+    const wheel = document.getElementById('tour-wheel') as HTMLCanvasElement | null
+    if (wheel) blit(wheel, drawWheel(), WHEEL_COLS)
+    document.getElementById('tour-next')!.onclick = () => goTour(i + 1)
+    const skip = document.getElementById('tour-skip')
+    if (skip) skip.onclick = endTour
+    const back = document.getElementById('tour-back')
+    if (back) back.onclick = () => goTour(i - 1)
+    document.getElementById('tour-next')!.focus()
+  }
+  const target = tourTarget(step)
+  const spot = document.getElementById('tour-spot')!
+  const tip = document.getElementById('tour-tip')!
+  if (!target) return
+  const p = 4
+  Object.assign(spot.style, { left: `${target.x - p}px`, top: `${target.y - p}px`, width: `${target.w + 2 * p}px`, height: `${target.h + 2 * p}px` })
+  // Under the target if it fits, else over it; inside the window either way.
+  const vw = innerWidth, vh = innerHeight, tw = tip.offsetWidth, th = tip.offsetHeight
+  let top = target.y + target.h + p + 12
+  if (top + th > vh - 8) top = target.y - p - 12 - th
+  top = Math.max(8, Math.min(vh - th - 8, top))
+  const left = Math.max(12, Math.min(vw - tw - 12, target.x + target.w / 2 - tw / 2))
+  tip.style.top = `${top}px`
+  tip.style.left = `${left}px`
 }
 
 function toggleRules() {
@@ -366,7 +498,8 @@ function renderText(playing: boolean) {
   const live = l.livePeers()
   set('peers', live.length ? `with: ${live.map(([, p]) => esc(p.name)).join(', ')}` : 'waiting for the other player…')
   set('round', `<b>${playing ? `round ${g.round - 1}…` : g.winner ? `${esc(l.nameOf(g.winner))} wins!` : `round ${g.round}`}</b>`)
-  const event = chaosNow(g, playing)
+  // The tour's wild-magic step shows a sample blizzard and its banner.
+  const event = touring && TOUR_STEPS[touring.step]?.chaos ? 'blizzard' : chaosNow(g, playing)
   set(
     'banner',
     event
@@ -420,8 +553,10 @@ function renderText(playing: boolean) {
         : book.art === 'wheel'
           ? `<canvas id="wheel" style="width:${pct(23)}"></canvas>`
           : ''
-    set('book', `<div class="rules"><div class="row tabs">${tabs}</div>${art}${book.lines.map(spans).join('')}</div>`)
+    set('book', `<div class="rules"><div class="row tabs">${tabs}<button id="replay">✦ replay the tour</button></div>${art}${book.lines.map(spans).join('')}</div>`)
     document.querySelectorAll<HTMLButtonElement>('#book [data-page]').forEach(b => (b.onclick = () => ((rulesPage = Number(b.dataset.page)), (dirty = true))))
+    const replay = document.getElementById('replay')
+    if (replay) replay.onclick = startTour
     const wheel = document.getElementById('wheel') as HTMLCanvasElement | null
     if (wheel) blit(wheel, drawWheel(), 23)
   } else if (l.spectating) {
@@ -488,7 +623,12 @@ function frame() {
   }
   const g = link.duel
   const stage = document.getElementById('stage') as HTMLCanvasElement | null
-  if (stage) blit(stage, drawStage(g, STAGE_COLS, view), STAGE_COLS)
+  const sample = touring && TOUR_STEPS[touring.step]?.chaos && g.winner === undefined
+  if (stage && sample) {
+    // A blizzard on a copy of the duel, looping, for the tour's wild-magic step.
+    const shown = { ...g, chaos: { event: 'blizzard' as const, round: g.round, until: g.round, before: {} } }
+    blit(stage, drawStage(shown, STAGE_COLS, { now, chaosT: (now - touring!.t0) % CHAOS_MS }), STAGE_COLS)
+  } else if (stage) blit(stage, drawStage(g, STAGE_COLS, view), STAGE_COLS)
   const you = g.players[link.me]
   document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards[data-row]').forEach(c => {
     const row = Number(c.dataset.row)
@@ -502,6 +642,7 @@ function frame() {
   })
   const rematch = document.getElementById('rematch') as HTMLCanvasElement | null
   if (rematch) blit(rematch, drawRematch(now, false), REMATCH_COLS)
+  renderTour()
 }
 
 // ─── keys, start ───────────────────────────────────────────────────────────
@@ -510,6 +651,13 @@ document.addEventListener('keydown', e => {
   if (!link?.room || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === 'INPUT') return
   const k = e.key.toLowerCase()
   if (picking) return void (k === 'escape' && closePicker())
+  // The tour takes the keys while it is up: arrows to move, Esc to skip.
+  if (touring) {
+    if (k === 'escape') endTour()
+    else if (k === 'arrowright') goTour(touring.step + 1)
+    else if (k === 'arrowleft') goTour(touring.step - 1)
+    return
+  }
   if (k === 'n') return void ask({ kind: 'restart' })
   const asker = link.duel.restart
   if (k === 'y' && asker && asker !== link.me) return void ask({ kind: 'restart' })
