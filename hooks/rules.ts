@@ -33,7 +33,6 @@ export const CHAOS_LOOK: Record<ChaosEvent, { icon: string; color: string }> = {
   blizzard: { icon: '❄', color: '#9fdcff' },
   lightning: { icon: '⚡', color: '#fff27a' },
   volcano: { icon: '🌋', color: '#ff7a1a' },
-  eclipse: { icon: '🌑', color: '#ff6a3a' },
   rain: { icon: '🌧', color: '#8fc8ff' },
   quake: { icon: '🌍', color: '#c2a57a' },
   rift: { icon: '🌀', color: '#b06cff' },
@@ -75,13 +74,13 @@ function rule(label: string, what: string, color = INK): RuleLine {
 }
 
 /** "water beats fire · fire beats nature · nature beats water", each in its colour. */
-function wheel(reversed = false): RuleLine {
-  const order: Element[] = reversed ? ['water', 'nature', 'fire'] : ['water', 'fire', 'nature']
+function wheel(): RuleLine {
+  const order: Element[] = ['water', 'fire', 'nature']
   return order.flatMap((a, i) => [
     ...(i ? [{ text: ' · ', dim: true }] : []),
     { text: a, color: ACTION_COLOR[a], bold: true },
     { text: ' beats ' },
-    { text: prey(a, reversed), color: ACTION_COLOR[prey(a, reversed)], bold: true },
+    { text: prey(a), color: ACTION_COLOR[prey(a)], bold: true },
   ])
 }
 
@@ -113,7 +112,6 @@ export const RULE_PAGES: RulePage[] = [
     art: 'wheel',
     lines: [
       wheel(),
-      [{ text: `${CHAOS_LOOK.eclipse.icon} Eclipse`, color: CHAOS_LOOK.eclipse.color, bold: true }, { text: ' turns it round: ', dim: true }, ...wheel(true)],
       [],
       rule('element vs element', 'the winner deals 1 (2 from an avatar); same element, a tie'),
       rule('element vs drain', 'the element wins; no mana is stolen'),

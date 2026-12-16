@@ -485,7 +485,7 @@ const struck = (event: ChaosEvent, over: Partial<Duel> = {}): Duel =>
   duel({
     round: 4,
     players: { h: P('dani', { mana: 3 }), g: P('caren', { mana: 3 }) },
-    chaos: { event, round: 4, until: event === 'volcano' || event === 'eclipse' ? 5 : 4, before: { h: { life: 3, mana: 1 }, g: { life: 3, mana: 1 } } },
+    chaos: { event, round: 4, until: event === 'volcano' ? 5 : 4, before: { h: { life: 3, mana: 1 }, g: { life: 3, mana: 1 } } },
     chaosCount: 1,
     ...over,
   })
@@ -529,13 +529,6 @@ test('chaos: nobody bleeds from it', async () => {
   }
 })
 
-test('eclipse: the moon stays dark while it holds', async () => {
-  const d = struck('eclipse')
-  expect(has(drawStage(d, W, view()), COLORS.moon)).toBe(false)
-  expect(has(drawStage(d, W, view()), COLORS.chaos.corona)).toBe(true)
-  expect(has(drawStage(duel({ round: 6, chaos: d.chaos! }), W, view()), COLORS.moon)).toBe(true)
-})
-
 test('volcano: smokes on the horizon while it holds', async () => {
   const d = struck('volcano')
   expect(has(drawStage(d, W, view()), COLORS.chaos.rock)).toBe(true)
@@ -555,16 +548,11 @@ test('chaos on the cards: volcano sets the elements ablaze, while it holds', asy
   expect(lava(top('charge', { duel: d }))).toBe(false)
 })
 
-test('cards: an element shows what it beats; the eclipse turns it round', async () => {
+test('cards: an element shows what it beats', async () => {
   const p = P('dani', { mana: 2 })
   const fire = (ctx = {}) => card(drawCards(['fire'], p, 0, ctx), 0, 1)
   expect(fire().includes(COLORS.icon.nature)).toBe(true)
   expect(fire().includes(COLORS.icon.water)).toBe(false)
-  const d = struck('eclipse')
-  expect(fire({ duel: d }).includes(COLORS.icon.water)).toBe(true)
-  expect(fire({ duel: d }).includes(COLORS.icon.nature)).toBe(false)
-  expect(fire({ duel: d }).includes(COLORS.chaos.corona)).toBe(true)
-  expect(fire({ duel: duel({ round: 6, chaos: d.chaos! }) }).includes(COLORS.chaos.corona)).toBe(false)
 })
 
 test('chaos on the cards: the earthquake cracks the shield', async () => {

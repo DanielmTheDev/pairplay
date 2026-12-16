@@ -4,7 +4,7 @@
 // No DOM here: the page (main.ts) reads the public fields and calls the verbs.
 
 import type { Action, ChaosEvent, Conn, Duel, Look, LogLine, Peer, Player } from '../../types'
-import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, seat, summary, whyNot, type Intent } from '../../hooks/game'
+import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, isChaosEvent, seat, summary, whyNot, type Intent } from '../../hooks/game'
 import { PING_MS, PROTOCOL, livePeers, makeRoomCode, normalizeRoomCode, parseLine, retryDelay, type Envelope } from '../../hooks/protocol'
 import { CHAOS_MS, roundMs, type StageView } from '../../hooks/scene'
 
@@ -191,7 +191,8 @@ export class Link {
   /** Back into the room a reload left: the host keeps the duel it referees. */
   restore(s: Snapshot) {
     this.room = s.room
-    this.duel = s.duel
+    // A chaos event the game has since dropped would have no look, no words: forget it.
+    this.duel = s.duel.chaos && !isChaosEvent(s.duel.chaos.event) ? withoutChaos(s.duel) : s.duel
     this.picks = s.picks
     this.mine = s.mine
     this.log = s.log
@@ -477,6 +478,10 @@ export class Link {
     ]
     return `round ${round}: ${vs} → ${what.length ? what.join(', ') : 'no damage'}`
   }
+}
+
+function withoutChaos({ chaos: _gone, ...d }: Duel): Duel {
+  return d
 }
 
 function describe(intent: Intent) {

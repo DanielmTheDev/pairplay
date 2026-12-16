@@ -179,19 +179,22 @@ test('drain blocked by a shield steals nothing', async () => {
   expect(s.duel.last).toMatchObject({ loser: null, stole: false })
 })
 
-test('shield cooldown: shield in round 1, out in rounds 2 to 4, back in round 5', async () => {
+test('shield cooldown: shield in round 1, out in rounds 2 to 5, back in round 6', async () => {
   let s = round(start(), 'shield', 'charge')
-  expect(s.duel.players.h?.shieldCooldown).toBe(3)
+  expect(s.duel.players.h?.shieldCooldown).toBe(4)
   expect(s.duel.players.g?.shieldCooldown).toBe(0)
   expect(act(s, 'h', 'shield')).toBe(null)
   s = round(s, 'charge', 'shield')
+  expect(s.duel.players.h?.shieldCooldown).toBe(3)
+  expect(act(s, 'h', 'shield')).toBe(null)
+  s = round(s, 'pass', 'pass')
   expect(s.duel.players.h?.shieldCooldown).toBe(2)
   expect(act(s, 'h', 'shield')).toBe(null)
   s = round(s, 'pass', 'pass')
   expect(s.duel.players.h?.shieldCooldown).toBe(1)
   expect(act(s, 'h', 'shield')).toBe(null)
   s = round(s, 'pass', 'pass')
-  expect(s.duel.round).toBe(5)
+  expect(s.duel.round).toBe(6)
   expect(s.duel.players.h?.shieldCooldown).toBe(0)
   expect(act(s, 'h', 'shield')).not.toBe(null)
 })
@@ -430,9 +433,9 @@ test('chaos: by chance from round 3; for sure by round 6 if none struck yet', as
 test('chaos: never two rounds in a row, never over a lasting one', async () => {
   const rain = { event: 'rain' as const, round: 4, until: 4, before: {} }
   expect(maybeChaos(at(5, { chaosCount: 1, chaos: rain }), dice(0, 0)).chaos).toBe(rain)
-  const eclipse = { event: 'eclipse' as const, round: 4, until: 5, before: {} }
-  expect(maybeChaos(at(6, { chaosCount: 1, chaos: eclipse }), dice(0, 0)).chaos).toBe(eclipse)
-  expect(maybeChaos(at(7, { chaosCount: 1, chaos: eclipse }), dice(0, 0)).chaos?.round).toBe(7)
+  const volcano = { event: 'volcano' as const, round: 4, until: 5, before: {} }
+  expect(maybeChaos(at(6, { chaosCount: 1, chaos: volcano }), dice(0, 0)).chaos).toBe(volcano)
+  expect(maybeChaos(at(7, { chaosCount: 1, chaos: volcano }), dice(0, 0)).chaos?.round).toBe(7)
 })
 
 test('chaos: strikes as a round resolves, and remembers life and mana from before', async () => {
@@ -463,7 +466,7 @@ test('chaos: every event hits both players alike', async () => {
   for (const p of Object.values(rift.players)) {
     expect([p.shieldCooldown, p.drainCooldown, p.healCooldown, p.avatarCooldown]).toEqual([0, 0, 0, 0])
   }
-  for (const e of ['volcano', 'eclipse', 'quake'] as const) expect(both(strike(d, e))).toEqual(both(d))
+  for (const e of ['volcano', 'quake'] as const) expect(both(strike(d, e))).toEqual(both(d))
   // None of them ever deals damage.
   for (const e of CHAOS_EVENTS) for (const p of Object.values(strike(d, e).players)) expect(p.life).toBeGreaterThan(0)
 })
@@ -491,12 +494,11 @@ test('volcano: stacks with the Avatar State', async () => {
   expect(s.duel.last).toMatchObject({ loser: 'g', dmg: 3 })
 })
 
-test('eclipse: elements beat each other the other way round', async () => {
-  expect(beats('fire', 'water', true)).toBe(true)
-  expect(beats('water', 'fire', true)).toBe(false)
-  const s = round({ ...start(), duel: strike(at(4, { players: withPlayers({ life: 2, mana: 2 }).duel.players }), 'eclipse') }, 'fire', 'water')
-  expect(lm(s, 'h')).toEqual([2, 1])
-  expect(lm(s, 'g')).toEqual([1, 1])
+test('no eclipse any more: the wheel never turns, an old snapshot holding one is refused', async () => {
+  expect(CHAOS_EVENTS).not.toContain('eclipse')
+  expect(CHAOS_EVENTS).toHaveLength(7)
+  expect(beats('water', 'fire')).toBe(true)
+  expect(isDuel({ ...strike(at(4), 'rain'), chaos: { event: 'eclipse', round: 4, until: 5, before: {} } })).toBe(false)
 })
 
 test('earthquake: no shield that round', async () => {
@@ -518,15 +520,15 @@ test('chaos survives the wire, and a rematch clears it', async () => {
 })
 
 test('chaosNow: the event on screen, from the round it strikes until that round has played', async () => {
-  const d = strike(at(4), 'eclipse')
+  const d = strike(at(4), 'volcano')
   expect(d.chaos).toMatchObject({ round: 4, until: 5 })
   // The round that brought it is still playing: no forecast.
   expect(chaosNow(d, true)).toBe(null)
   // It strikes as that round has played, and holds.
-  expect(chaosNow(d, false)).toBe('eclipse')
-  expect(chaosNow({ ...d, round: 5 }, false)).toBe('eclipse')
+  expect(chaosNow(d, false)).toBe('volcano')
+  expect(chaosNow({ ...d, round: 5 }, false)).toBe('volcano')
   // Its last round still playing out: still there.
-  expect(chaosNow({ ...d, round: 6 }, true)).toBe('eclipse')
+  expect(chaosNow({ ...d, round: 6 }, true)).toBe('volcano')
   // Over once that round has played.
   expect(chaosNow({ ...d, round: 6 }, false)).toBe(null)
   // One that strikes once: its own round only.

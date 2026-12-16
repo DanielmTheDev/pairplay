@@ -66,7 +66,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Wild magic',
     target: { kind: 'chaos' },
     chaos: true,
-    text: `From round ${CHAOS_FROM} the world itself casts a spell now and then: a blizzard, an eclipse, an earthquake. It strikes both wizards alike and never deals damage. The banner under the stage says what it does.`,
+    text: `From round ${CHAOS_FROM} the world itself casts a spell now and then: a blizzard, a volcano, an earthquake. It strikes both wizards alike and never deals damage. The banner under the stage says what it does.`,
   },
   {
     title: 'Your grimoire',

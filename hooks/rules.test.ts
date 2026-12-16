@@ -33,7 +33,7 @@ test('rules: actions page shows every action, its cost from the game and its coo
 
 test('rules: clashes page names the element wheel', async () => {
   expect(page('Clashes').join('\n')).toMatch(/water beats fire.*fire beats nature.*nature beats water/)
-  expect(page('Clashes').join('\n')).toMatch(/Eclipse/)
+  expect(page('Clashes').join('\n')).not.toMatch(/Eclipse/)
 })
 
 test('rules: avatar page uses the game numbers', async () => {

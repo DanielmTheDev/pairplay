@@ -6,7 +6,7 @@ export type Element = 'fire' | 'water' | 'nature'
 export type Action = 'pass' | 'charge' | 'shield' | 'drain' | 'heal' | 'avatar' | Element
 
 /** What the world throws at both players, now and then. */
-export type ChaosEvent = 'blizzard' | 'lightning' | 'volcano' | 'eclipse' | 'rain' | 'quake' | 'rift' | 'tornado'
+export type ChaosEvent = 'blizzard' | 'lightning' | 'volcano' | 'rain' | 'quake' | 'rift' | 'tornado'
 
 /** A player's wizard: one of the figures, a coat color, a head color (indices into scene.ts's lists). */
 export type Look = { figure: number; coat: number; head: number }

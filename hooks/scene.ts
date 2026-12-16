@@ -100,9 +100,6 @@ export const COLORS = {
     lava: [0xffd24a, 0xff7a1a, 0xe0501a],
     rock: [0x2a1a1a, 0x3e2a26],
     ember: 0xffa040,
-    eclipse: 0x1a0a10,
-    corona: 0xff6a3a,
-    bloodSky: 0x4a0a1a,
     rain: [0x8fc8ff, 0x5a8fd8],
     flower: [0xff9ad5, 0xffe14a, 0xfffff0],
     crack: 0x140c08,
@@ -1284,16 +1281,6 @@ function volcano(c: Canvas, cx: number, rise: number, t: number, seed: number, e
   }
 }
 
-/** The moon, `cover` of the way behind a dark disc; fully covered, a burning ring. */
-function eclipseMoon(c: Canvas, mx: number, cover: number) {
-  blob(c, mx - (1 - cover) * 6, 4, 2.7, () => COLORS.chaos.eclipse)
-  if (cover < 0.95) return
-  for (let a = 0; a < 24; a++) {
-    const ang = (a / 24) * Math.PI * 2
-    put(c, mx + Math.cos(ang) * 3.6, 4 + Math.sin(ang) * 3.3, a % 3 ? COLORS.chaos.corona : 0xffd0a0)
-  }
-}
-
 function portal(c: Canvas, cx: number, cy: number, t: number, k: number) {
   if (k <= 0) return
   const pal = COLORS.chaos.portal
@@ -1351,12 +1338,6 @@ function chaosBack(c: Canvas, duel: Duel, ct: number | undefined, now: number, s
       tintSky(c, 0x5a1a0a, 0.35 * f + (lasting ? 0.12 : 0))
       const rise = ct !== undefined ? phase(ct, 0, 900) : lasting ? 1 : 0
       if (rise > 0) volcano(c, mx + 1, rise, ct ?? now, seed, ct !== undefined && ct >= 900 && ct < CHAOS_EFFECT)
-      break
-    }
-    case 'eclipse': {
-      const cover = ct !== undefined ? phase(ct, 0, 1800) : lasting ? 1 : 0
-      tintSky(c, COLORS.chaos.bloodSky, 0.45 * Math.max(f * cover, lasting ? 0.5 : 0))
-      if (cover > 0) eclipseMoon(c, mx, cover)
       break
     }
     case 'rift':
@@ -1440,16 +1421,6 @@ function chaosFront(c: Canvas, duel: Duel, ct: number | undefined, g: Geo, seed:
           if (k > 0 && k < 1) put(c, lerp(top.x, tip.x, k), lerp(top.y, tip.y, k) - Math.sin(k * Math.PI) * 5, chaos.lava[i % 3]!)
         }
         if (ct > CHAOS_EFFECT + 600) blob(c, tip.x, tip.y, 1.3 + Math.sin(ct / 90) * 0.3, d => chaos.lava[d < 0.5 ? 0 : 1]!)
-      }
-      break
-    }
-    case 'eclipse': {
-      // The ring of elements turns the other way.
-      if (ct < CHAOS_EFFECT - 200) break
-      const k = phase(ct, CHAOS_EFFECT - 200, CHAOS_EFFECT + 200) * (1 - phase(ct, CHAOS_MS - 300, CHAOS_MS))
-      for (const [i, el] of (['fire', 'water', 'nature'] as const).entries()) {
-        const ang = i * 2.094 - (ct - CHAOS_EFFECT) / 250
-        icon(c, el, g.mid + Math.cos(ang) * 7 * k - 2, 9 + Math.sin(ang) * 4 * k - 3)
       }
       break
     }
@@ -1627,18 +1598,17 @@ function reframe(c: Canvas, color: (i: number) => number, width = CARD_W) {
   }
 }
 
-/** Chaos on a card, while it holds: the volcano sets the elements ablaze, the eclipse burns round them. */
+/** Chaos on a card, while it holds: the volcano sets the elements ablaze. */
 function chaosFrame(c: Canvas, a: Action, now: number, duel: Duel | undefined, width = CARD_W) {
   if (!duel || !isElement(a)) return
-  const { lava, corona } = COLORS.chaos
+  const { lava } = COLORS.chaos
   if (holds(duel, 'volcano')) reframe(c, i => lava[(i + Math.floor(now / 90)) % 3]!, width)
-  else if (holds(duel, 'eclipse')) reframe(c, i => ((i + Math.floor(now / 140)) % 4 ? corona : 0xffd0a0), width)
 }
 
-/** Bottom right of an element's card: the element it beats, which the eclipse turns round. */
-function preyMark(c: Canvas, a: Action, duel: Duel | undefined) {
+/** Bottom right of an element's card: the element it beats. */
+function preyMark(c: Canvas, a: Action) {
   if (!isElement(a)) return
-  const col = COLORS.icon[prey(a, !!duel && holds(duel, 'eclipse'))]
+  const col = COLORS.icon[prey(a)]
   for (let y = 7; y <= 8; y++) for (let x = 6; x <= 7; x++) put(c, x, y, col)
 }
 
@@ -1680,7 +1650,7 @@ export function drawCards(actions: Action[], p: Player | undefined, now: number,
     const lit = i === hovered && !why
     const t = lit ? now * 2 : now
     face(c, a, t + i * 137, edgeOf(a, big), costOf(a, p), needOf(a, p), !!why?.startsWith('needs'), big, lit, width)
-    preyMark(inner, a, ctx.duel)
+    preyMark(inner, a)
     if (!big) chaosFrame(c, a, now, ctx.duel, width)
     if (lit) hoverRing(c, now, width)
     if (why) {
@@ -1929,7 +1899,7 @@ export function drawRuleCards(actions: Action[], now: number): Uint32Array {
   actions.forEach((a, i) => {
     const c: Canvas = { w, px, ox: i * CARD_COLS, oy: 0 }
     face(c, a, now + i * 137, edgeOf(a, false), COST[a], needOf(a), false)
-    preyMark(c, a, undefined)
+    preyMark(c, a)
   })
   return px
 }
@@ -1973,13 +1943,13 @@ export const WHEEL_ROWS = 7
 export const WHEEL_PX_H = WHEEL_ROWS * 2
 const WHEEL_AT: Record<Element, Pt> = { water: { x: 11, y: 2 }, fire: { x: 19, y: 11 }, nature: { x: 3, y: 11 } }
 
-/** The element wheel: an orb each, an arrow from each to the one it beats (turned round by an eclipse). */
-export function drawWheel(reversed = false): Uint32Array {
+/** The element wheel: an orb each, an arrow from each to the one it beats . */
+export function drawWheel(): Uint32Array {
   const px = new Uint32Array(WHEEL_COLS * WHEEL_PX_H)
   const c: Canvas = { w: WHEEL_COLS, px, ox: 0, oy: 0 }
   for (const a of ['water', 'fire', 'nature'] as const) {
     const from = WHEEL_AT[a]
-    const to = WHEEL_AT[prey(a, reversed)]
+    const to = WHEEL_AT[prey(a)]
     const steps = 24
     for (let i = 7; i <= steps - 7; i++) put(c, from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps, COLORS.wheelArrow)
     const k = (steps - 7) / steps

@@ -55,7 +55,7 @@ secret (changeable until the other has picked):
 | --- | --- | --- | --- |
 | pass (basic) | 0 | nothing, takes any hit: for when no other move is left | p |
 | charge (basic) | 0 | +1 mana (not at 3) | c |
-| shield (basic) | 0 | blocks all damage and theft; 3-round cooldown (round 1 → back in round 5) | s |
+| shield (basic) | 0 | blocks all damage and theft; 4-round cooldown (round 1 → back in round 6) | s |
 | heal (basic) | 1 | +2 life (max 3), fizzles if hit; 7-round cooldown | h |
 | fire / water / nature | 1 | 1 damage; water > fire > nature > water | 1-3 |
 | drain | 1 | 1 damage + steals 1 mana; loses to any element; 3-round cooldown | d |
@@ -67,8 +67,7 @@ players and never a hit. Each plays its own animation after the round, then
 what it does. A banner under the stage names the event and its effect from the
 moment it strikes until its last round has played; the log keeps a line. While
 a lasting one holds, the cards show it
-(volcano: elements ablaze; eclipse: elements ringed in fire, the beats-dot
-turned round; earthquake: shield cracked) and glowing pips in the ground
+(volcano: elements ablaze; earthquake: shield cracked) and glowing pips in the ground
 count its rounds left. Each element card's bottom-right dot is the element it
 beats:
 
@@ -77,7 +76,6 @@ beats:
 | ❄ Blizzard | both drop to 0 mana |
 | ⚡ Lightning Storm | both at 3 mana |
 | 🌋 Volcano Eruption | fire, water and nature hit for 1 more, for 2 rounds |
-| 🌑 Eclipse | the elements turn round, fire > water > nature > fire, for 2 rounds |
 | 🌧 Healing Rain | both +1 life |
 | 🌍 Earthquake | no shield that round |
 | 🌀 Time Rift | every cooldown is reset (an Avatar State holds on) |

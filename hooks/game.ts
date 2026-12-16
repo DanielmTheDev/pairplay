@@ -9,7 +9,7 @@ export const ACTIONS: Action[] = ['pass', 'charge', 'shield', 'drain', 'heal', .
 export const START_LIFE = 3
 export const START_MANA = 1
 export const MAX_MANA = 3
-export const SHIELD_COOLDOWN = 3
+export const SHIELD_COOLDOWN = 4
 export const DRAIN_COOLDOWN = 3
 export const HEAL_COOLDOWN = 7
 export const HEAL_AMOUNT = 2
@@ -38,7 +38,7 @@ export const COST: Record<Action, number> = {
 
 // ─── chaos ───────────────────────────────────────────────────────────────────
 
-export const CHAOS_EVENTS: ChaosEvent[] = ['blizzard', 'lightning', 'volcano', 'eclipse', 'rain', 'quake', 'rift', 'tornado']
+export const CHAOS_EVENTS: ChaosEvent[] = ['blizzard', 'lightning', 'volcano', 'rain', 'quake', 'rift', 'tornado']
 /** No chaos before this round; one for sure by CHAOS_BY; in between, and after, CHAOS_CHANCE a round. */
 export const CHAOS_FROM = 3
 export const CHAOS_BY = 6
@@ -49,7 +49,6 @@ export const CHAOS_INFO: Record<ChaosEvent, { name: string; effect: string; roun
   blizzard: { name: 'Blizzard', effect: 'the mana crystals freeze over: both drop to 0 mana', rounds: 1 },
   lightning: { name: 'Lightning Storm', effect: 'bolts strike the crystals: both at 3 mana', rounds: 1 },
   volcano: { name: 'Volcano Eruption', effect: 'fire, water and nature hit for 1 more, for 2 rounds', rounds: 2, ongoing: true },
-  eclipse: { name: 'Eclipse', effect: 'the elements turn: fire > water > nature > fire, for 2 rounds', rounds: 2, ongoing: true },
   rain: { name: 'Healing Rain', effect: 'both +1 life', rounds: 1 },
   quake: { name: 'Earthquake', effect: 'shields crack: no shield this round', rounds: 1, ongoing: true },
   rift: { name: 'Time Rift', effect: 'every cooldown is reset', rounds: 1 },
@@ -85,14 +84,14 @@ export function isLook(raw: unknown): raw is Look {
 /** What a rule may depend on besides the player: the duel (chaos). */
 export type Ctx = { duel?: Duel }
 
-/** Whether `a` beats `b`; under an eclipse, the other way round. */
-export function beats(a: Element, b: Element, reversed = false) {
-  return reversed ? BEATS[b] === a : BEATS[a] === b
+/** Whether `a` beats `b`. */
+export function beats(a: Element, b: Element) {
+  return BEATS[a] === b
 }
 
-/** The element `a` beats; under an eclipse, the other way round. */
-export function prey(a: Element, reversed = false): Element {
-  return reversed ? ELEMENTS.find(b => BEATS[b] === a)! : BEATS[a]
+/** The element `a` beats. */
+export function prey(a: Element): Element {
+  return BEATS[a]
 }
 
 export function isElement(raw: unknown): raw is Element {
@@ -271,7 +270,7 @@ export function applyIntent(state: HostState, player: string, intent: unknown, r
 }
 
 /** Damage `target` takes from `attacker` this round; an element hits for 1 + `bonus`. */
-function damage(target: Action, attacker: Action, reversed: boolean, bonus: number) {
+function damage(target: Action, attacker: Action, bonus: number) {
   const atk = isElement(attacker) ? attacker : undefined
   if (!atk && attacker !== 'drain') return 0
   if (target === 'shield') return 0
@@ -280,7 +279,7 @@ function damage(target: Action, attacker: Action, reversed: boolean, bonus: numb
     // Pass, charge, heal, the Avatar State entered, or a drain: an element beats a drain, two drains tie.
     return target === 'drain' && !atk ? 0 : power
   }
-  return atk && beats(atk, target, reversed) ? power : 0
+  return atk && beats(atk, target) ? power : 0
 }
 
 function resolve(duel: Duel, picks: Record<string, Action>, rand: () => number): Duel {
@@ -298,9 +297,8 @@ function resolve(duel: Duel, picks: Record<string, Action>, rand: () => number):
     ps[id] = { ...p, picked: false, mana: Math.min(MAX_MANA, p.mana - costOf(pick, p) + gain) }
   }
   // 3. damage (at most one side), then heals that were not hit.
-  const reversed = holds(duel, 'eclipse')
   const bonus = (id: string) => (empowered(duel.players[id], picks[id]!) ? 1 : 0) + (holds(duel, 'volcano') ? 1 : 0)
-  const dmg = { [a]: damage(picks[a]!, picks[b]!, reversed, bonus(b)), [b]: damage(picks[b]!, picks[a]!, reversed, bonus(a)) }
+  const dmg = { [a]: damage(picks[a]!, picks[b]!, bonus(b)), [b]: damage(picks[b]!, picks[a]!, bonus(a)) }
   const loser = dmg[a]! > 0 ? a : dmg[b]! > 0 ? b : null
   const healed: Record<string, number> = {}
   for (const id of [a, b]) {

@@ -670,7 +670,7 @@ test('host: own cast and a guest intent at the same moment both count', async ($
 // ─── chaos ───────────────────────────────────────────────────────────────────
 
 test('chaos: a banner under the stage names the event and its effect while it holds', async ($, on) => {
-  const chaos = { event: 'eclipse', round: 4, until: 5, before: { host: { life: 3, mana: 1 }, 'my-session': { life: 3, mana: 1 } } }
+  const chaos = { event: 'volcano', round: 4, until: 5, before: { host: { life: 3, mana: 1 }, 'my-session': { life: 3, mana: 1 } } }
   const duel = { seq: 9, round: 4, players: { host: P('dani'), 'my-session': P('alice') }, chaos, chaosCount: 1 }
   let deliver = (_: string[]) => {}
   const more = new Promise<string[]>(r => (deliver = r))
@@ -679,9 +679,9 @@ test('chaos: a banner under the stage names the event and its effect while it ho
   await $.command.run({ command: 'coop', args: 'join ABCD-EFGH' })
   await settle()
   let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Box', key: 'chaos' })).toMatchObject({ props: { borderStyle: 'round', borderColor: CHAOS_LOOK.eclipse.color } })
-  expect(await ui.find({ type: 'Text', text: /^🌑 Eclipse$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^The elements turn: fire > water > nature > fire, for 2 rounds$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Box', key: 'chaos' })).toMatchObject({ props: { borderStyle: 'round', borderColor: CHAOS_LOOK.volcano.color } })
+  expect(await ui.find({ type: 'Text', text: /^🌋 Volcano Eruption$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Fire, water and nature hit for 1 more, for 2 rounds$/ })).toBeDefined()
   // Only the event and its effect: no forecast, no hint, no countdown.
   expect(await ui.find({ type: 'Text', text: /rounds left|last round|next round/i })).toBeUndefined()
   await ui.unmount()
@@ -690,7 +690,7 @@ test('chaos: a banner under the stage names the event and its effect while it ho
   await settle()
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Box', key: 'chaos' })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /Eclipse/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Volcano/ })).toBeUndefined()
   await ui.unmount()
 })
 

@@ -191,6 +191,20 @@ test('a reload picks the room and the duel back up', async () => {
   expect(again.duel.players.g?.picked).toBe(true)
 })
 
+test('a reload drops a chaos event the game no longer has', async () => {
+  const { clock, relay, host, guest } = pair()
+  guest.join(host.host())
+  clock.advance(1500)
+  await flush()
+  const saved = JSON.parse(JSON.stringify(host.snapshot()))
+  saved.duel.chaos = { event: 'eclipse', round: 1, until: 2, before: {} }
+  host.detach()
+  const again = player('h', 'alice', clock, relay)
+  again.restore(saved)
+  expect(again.duel.chaos).toBeUndefined()
+  expect(Object.keys(again.duel.players)).toEqual(['h', 'g'])
+})
+
 test('a third visitor watches: not seated, told so, no cards', async () => {
   const { clock, relay, host, guest } = pair()
   const code = host.host()
