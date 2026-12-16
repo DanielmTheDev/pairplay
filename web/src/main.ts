@@ -3,7 +3,7 @@
 
 import type { Action, Conn, Look } from '../../types'
 import { CHAOS_INFO, MAX_MANA, chaosNow, isLook, legal, type Intent } from '../../hooks/game'
-import { publishUrl } from '../../hooks/protocol'
+import { normalizeRoomCode, publishUrl } from '../../hooks/protocol'
 import { CHAOS_LOOK, RULE_CARDS, RULE_PAGES, type RuleLine } from '../../hooks/rules'
 import {
   CARD_COLS,
@@ -31,6 +31,7 @@ import { EMOTES, EMOTE_INFO, EMOTE_MS, type Emote } from '../../hooks/emotes'
 import { CARD_KEYS, CHAT_KEY, EMOTE_KEY, LEAVE_KEY, shortcut } from './keys'
 import { cooldownChips } from './chips'
 import { Link, type Snapshot } from './link'
+import { SEAT_HOLD_MS, claimSeat, heldBy, holdSeat, releaseSeat } from './seats'
 import { entryHtml, esc } from './log'
 import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
@@ -78,7 +79,30 @@ function stored(storage: Storage, key: string, make: () => string) {
 // A browser seen for the first time gets the tour, once (tour.ts).
 noteVisit(localStorage, localStorage.getItem(GUEST_KEY) === null)
 stored(localStorage, GUEST_KEY, () => crypto.randomUUID())
-const seatId = stored(sessionStorage, SEAT_KEY, () => crypto.randomUUID())
+let seatId = stored(sessionStorage, SEAT_KEY, () => crypto.randomUUID())
+
+/**
+ * The seat to take in room `raw`: the one this browser held there if no open tab holds it
+ * (a closed or dropped tab coming back), else this tab's own. A duplicated tab carries
+ * its twin's id: it gets a new one.
+ */
+function seatFor(raw: string) {
+  const code = normalizeRoomCode(raw)
+  if (!code) return
+  const now = Date.now()
+  const live = heldBy(localStorage, code, now)
+  seatId = claimSeat(localStorage, code, () => (live === seatId ? crypto.randomUUID() : seatId), now)
+  sessionStorage.setItem(SEAT_KEY, seatId)
+}
+
+/** Keeps this tab's claim on its seat fresh while it is in a room. */
+function holdMine() {
+  if (link?.room) holdSeat(localStorage, link.room.code, link.me, Date.now())
+}
+setInterval(holdMine, SEAT_HOLD_MS)
+addEventListener('pagehide', () => {
+  if (link?.room) releaseSeat(localStorage, link.room.code, link.me)
+})
 
 let link: Link | undefined
 let flash = ''
@@ -218,8 +242,10 @@ function lobby() {
   }
   document.getElementById('join')!.onsubmit = e => {
     e.preventDefault()
+    const raw = (document.getElementById('code') as HTMLInputElement).value
+    seatFor(raw)
     const l = named()
-    const joined = l.join((document.getElementById('code') as HTMLInputElement).value)
+    const joined = l.join(raw)
     if (!joined) return void (err.textContent = 'That is not a room code (XXXX-XXXX).')
     link = l
     setHash(joined)
@@ -232,6 +258,7 @@ function lobby() {
 
 function room() {
   rulesPage = null
+  holdMine()
   app.innerHTML = `
     <div class="row spread">
       <h1 id="title"></h1>
@@ -415,6 +442,8 @@ function renderTour() {
 
 function leave() {
   if (link?.inDuel && !confirm('Leave the duel? It is not over yet.')) return
+  // The seat stays this browser's: coming back to the room takes it again.
+  if (link?.room) releaseSeat(localStorage, link.room.code, link.me)
   link?.leave()
   link = undefined
   sessionStorage.removeItem(SESSION_KEY)
@@ -781,6 +810,7 @@ if (saved && name) {
   room()
 } else if (hashCode && name) {
   // An invite link, and we know this player already.
+  seatFor(hashCode)
   const l = makeLink(name)
   const joined = l.join(hashCode)
   if (joined) {
