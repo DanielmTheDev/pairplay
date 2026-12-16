@@ -685,7 +685,7 @@ test('portrait: one wizard for the picker, in their coat and head colors', async
 // ─── emotes ──────────────────────────────────────────────────────────────────
 
 /** The host's column, above their head: where a bubble goes. */
-const HEAD: Box = { x0: 0, x1: W / 2, y0: 0, y1: SPRITE_TOP }
+const HEAD: Box = { x0: 0, x1: W / 2, y0: 0, y1: SPRITE_TOP + 4 }
 
 test('emotes: a bubble over the wizard while it plays, gone after', async () => {
   const d = duel()
@@ -698,7 +698,8 @@ test('emotes: a bubble over the wizard while it plays, gone after', async () => 
 
 test('emotes: every one also moves the wizard, whatever wizard they picked', async () => {
   const d = duel({ players: { h: P('dani', { look: { figure: 2, coat: 3, head: 1 } }), g: P('caren') } })
-  const body: Box = { x0: 0, x1: W / 2, y0: SPRITE_TOP, y1: STAGE_PX_H }
+  // The host's own column: the bubble floats beside it, not over it.
+  const body: Box = { x0: 0, x1: 14, y0: SPRITE_TOP - 4, y1: STAGE_PX_H }
   const crop = (px: Uint32Array) => {
     const out: number[] = []
     for (let y = body.y0; y < body.y1; y++) for (let x = body.x0; x < body.x1; x++) out.push(px[y * W + x]!)
@@ -717,4 +718,31 @@ test('emotes: the bubble stays on the stage at either edge', async () => {
     const px = drawStage(d, W, view({ emotes: { [id]: { emote: 'laugh', t: 300 } } }))
     expect(bbox(px, COLORS.bubble)).toBeDefined()
   }
+})
+
+test('emotes: the bubble never hides the hearts, in the Avatar State too', async () => {
+  const hearts = (side: 'h' | 'g'): Box => (side === 'h' ? { x0: 2, x1: 14, y0: 0, y1: 3 } : { x0: W - 13, x1: W - 1, y0: 0, y1: 3 })
+  for (const d of [duel(), duel({ players: { h: P('dani', { avatarRounds: 2 }), g: P('caren', { avatarRounds: 2 }) } })]) {
+    for (const t of [30, 300, 1500, EMOTE_MS - 50]) {
+      for (const id of ['h', 'g'] as const) {
+        const px = drawStage(d, W, view({ now: 4000, emotes: { [id]: { emote: 'love', t } } }))
+        expect(has(px, [COLORS.bubble, COLORS.bubbleEdge], hearts(id))).toBe(false)
+        expect(has(px, COLORS.bubble)).toBe(true)
+      }
+    }
+  }
+})
+
+test('emotes: a lean bends the wizard, feet stay planted', async () => {
+  const d = duel()
+  const feet: Box = { x0: 0, x1: 14, y0: GROUND_Y - 2, y1: GROUND_Y }
+  const crop = (px: Uint32Array, b: Box) => {
+    const out: number[] = []
+    for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) out.push(px[y * W + x]!)
+    return out.join()
+  }
+  const still = drawStage(d, W, view({ now: 5000 }))
+  const rude = drawStage(d, W, view({ now: 5000, emotes: { h: { emote: 'rude', t: 800 } } }))
+  expect(crop(rude, feet)).toBe(crop(still, feet))
+  expect(crop(rude, { x0: 0, x1: 14, y0: SPRITE_TOP, y1: SPRITE_TOP + 4 })).not.toBe(crop(still, { x0: 0, x1: 14, y0: SPRITE_TOP, y1: SPRITE_TOP + 4 }))
 })

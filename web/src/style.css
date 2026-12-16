@@ -110,8 +110,19 @@ canvas { image-rendering: pixelated; display: block; }
 
 .emote-wrap { position: relative; }
 .emotes {
-  position: absolute; top: calc(100% + 4px); left: 0; z-index: 6; display: grid; gap: 4px; min-width: 11em;
-  background: var(--panel); border: 1px solid #2a3355; border-radius: 10px; padding: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5);
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; display: grid; grid-template-columns: repeat(3, 5.2em); gap: 6px;
+  background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
+  animation: emotes-in .12s ease-out;
 }
 .emotes[hidden] { display: none; }
-.emotes button { text-align: left; border-color: transparent; }
+.emotes button {
+  position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 6px; background: var(--bg); border-color: #222a48;
+  transition: transform .08s, border-color .08s;
+}
+.emotes button:hover { transform: translateY(-2px); }
+.emotes button:active { transform: scale(.94); }
+.emotes .big { font-size: 1.6rem; line-height: 1; }
+.emotes .label { font-size: .65rem; color: var(--dim); white-space: nowrap; }
+.emotes .key { position: absolute; top: 3px; left: 5px; font-size: .6rem; color: var(--dim); }
+@keyframes emotes-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .emotes, .emotes button { animation: none; transition: none; } }

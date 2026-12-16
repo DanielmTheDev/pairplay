@@ -236,7 +236,7 @@ function room() {
     <div class="row spread">
       <h1 id="title"></h1>
       <div class="row" id="hdr"><span class="emote-wrap"><button id="emote" title="emotes">😀 emote <span class="dim">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
-        (e, i) => `<button data-emote="${e}"><span class="dim">${i + 1}</span> ${EMOTE_INFO[e].emoji} ${esc(EMOTE_INFO[e].label)}</button>`,
+        (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key">${i + 1}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
       ).join('')}</div></span><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave <span class="dim">${LEAVE_KEY}</span></button></div>
     </div>
     <div id="invite" class="invite dim"></div>

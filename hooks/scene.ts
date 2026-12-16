@@ -33,13 +33,13 @@ const AVATAR_FLASH = 260
 const AVATAR_LIFT = 4
 const AVATAR_SPHERE = 0.8
 
-/** A speech bubble's pixel content per emote: X ink, R red; letters come from GLYPHS. */
+/** A speech bubble's pixel content per emote: X ink, R red, S skin; letters come from GLYPHS. */
 const EMOTE_ART: Record<Emote, string[] | string> = {
-  rude: ['..X..', '..X..', '.XXX.', 'XXXXX', '.XXX.'],
+  rude: ['..XXX..', '..XSX..', '..XSX..', 'XXXSXXX', 'XSXSXSX', 'XSSSSSX', 'XSSSSSX', '.XSSSX.', '..XXX..'],
   laugh: 'HA',
   gg: 'GG',
   taunt: 'EZ',
-  bored: 'ZZ',
+  bored: 'ZZZ',
   love: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'],
 }
 
@@ -133,8 +133,10 @@ export const COLORS = {
   moon: 0xf3f0d2,
   bubble: 0xf4f1e8,
   bubbleEdge: 0x1a1030,
+  bubbleShadow: 0x07081a,
   emoteInk: 0x2a1840,
   emoteRed: 0xe8334a,
+  emoteSkin: 0xf2c9a0,
   crater: 0xc9c6a8,
   star: [0xfffbe0, 0x9aa0c8],
   hills: [0x1c1430, 0x241a3c],
@@ -460,6 +462,8 @@ type Pose = {
   /** Fallen forward by this many radians (0 standing, π/2 flat). */
   fall?: number
   dy?: number
+  /** Leaning this many pixels at the hat's tip, sheared down to none at the feet (+ right). */
+  lean?: number
   /** In the Avatar State: eyes aglow. */
   glow?: boolean
   /** The wizard they picked; absent: the classic sprite. */
@@ -479,6 +483,11 @@ function pixelColor(side: Side, ch: string, pose: Pose) {
   return pose.tint ?? pal[ch]!
 }
 
+/** How far row `y` of a sprite leaning `lean` at the top moves: the feet stay put. */
+function shear(y: number, lean = 0) {
+  return lean ? Math.round(lean * (1 - y / (SPRITE_H - 1))) : 0
+}
+
 function wizard(c: Canvas, side: Side, x0: number, pose: Pose) {
   const rows = spriteRows(side, pose.look)
   const dir = side === 'host' ? 1 : -1
@@ -490,16 +499,17 @@ function wizard(c: Canvas, side: Side, x0: number, pose: Pose) {
       if (ch === '.') return
       // The victory pose draws its own staff and arm.
       if (pose.victory && (x === front || (y === 10 && x === front - dir))) return
-      put(c, x0 + x, top + y, pixelColor(side, ch, pose))
+      put(c, x0 + x + shear(y, pose.lean), top + y, pixelColor(side, ch, pose))
     }),
   )
   if (!pose.victory) return
   const pal = paletteOf(side, pose.look) as typeof COLORS.host
   const fx = x0 + front
-  for (let y = -4; y <= 12; y++) put(c, fx, top + y, pose.tint ?? pal.T)
-  for (const [x, y] of [[-dir, 9], [-dir, 8], [0, 7]] as const) put(c, fx + x, top + y, pose.tint ?? pal.R)
-  put(c, fx, top + 6, pose.tint ?? pal.S)
-  put(c, fx, top - 5, pose.orb)
+  const sh = (y: number) => shear(y, pose.lean)
+  for (let y = -4; y <= 12; y++) put(c, fx + sh(y), top + y, pose.tint ?? pal.T)
+  for (const [x, y] of [[-dir, 9], [-dir, 8], [0, 7]] as const) put(c, fx + x + sh(y), top + y, pose.tint ?? pal.R)
+  put(c, fx + sh(6), top + 6, pose.tint ?? pal.S)
+  put(c, fx + sh(-5), top - 5, pose.orb)
 }
 
 /** Rotates the sprite about its front foot: it topples toward the middle, face down. */
@@ -799,11 +809,12 @@ function risingRocks(c: Canvas, cx: number, pt: number, seed: number) {
 }
 
 /** A glowing outline round a sprite drawn at x0, top. */
-function auraOutline(c: Canvas, side: Side, x0: number, top: number, color: number, look?: Look) {
+function auraOutline(c: Canvas, side: Side, x0: number, top: number, color: number, look?: Look, lean = 0) {
   const rows = spriteRows(side, look)
-  const solid = (x: number, y: number) => (rows[y]?.[x] ?? '.') !== '.'
+  // Solid in the sheared sprite: each row moved as the wizard leans.
+  const solid = (x: number, y: number) => (rows[y]?.[x - shear(y, lean)] ?? '.') !== '.'
   for (let y = -1; y <= rows.length; y++) {
-    for (let x = -1; x <= SPRITE_W; x++) {
+    for (let x = -3; x <= SPRITE_W + 2; x++) {
       if (solid(x, y)) continue
       if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) put(c, x0 + x, top + y, color)
     }
@@ -811,13 +822,14 @@ function auraOutline(c: Canvas, side: Side, x0: number, top: number, color: numb
 }
 
 /** The arrow tattoo down the hat to the brow, and on the hand, ablaze. */
-function arrows(c: Canvas, side: Side, x0: number, top: number) {
+function arrows(c: Canvas, side: Side, x0: number, top: number, lean = 0) {
   const col = COLORS.avatar.arrow
   const [cx, from, hand] = side === 'host' ? [4, 1, 9] : [5, 2, 1]
-  for (let y = from; y <= 5; y++) put(c, x0 + cx, top + y, col)
-  put(c, x0 + cx - 1, top + 4, col)
-  put(c, x0 + cx + 1, top + 4, col)
-  put(c, x0 + hand, top + 10, col)
+  const at = (x: number, y: number) => put(c, x0 + x + shear(y, lean), top + y, col)
+  for (let y = from; y <= 5; y++) at(cx, y)
+  at(cx - 1, 4)
+  at(cx + 1, 4)
+  at(hand, 10)
 }
 
 function impact(c: Canvas, shot: Shot, at: Pt, k: number, t: number, seed: number) {
@@ -916,50 +928,82 @@ function lensSplats(c: Canvas, k: number, now: number, seed: number) {
 // ─── the stage ───────────────────────────────────────────────────────────────
 
 /** Pixels, row-major, width × STAGE_PX_H, every one painted. */
-/** The emote's pixels, as rows: a word from the font or its own art. */
-function emoteRows(e: Emote): string[] {
+/** The emote's pixels at `t`, as rows: a word from the font or its own art. Bored: the Zs come one by one. */
+function emoteRows(e: Emote, t = 0): string[] {
   const art = EMOTE_ART[e]
   if (typeof art !== 'string') return art
-  return [0, 1, 2, 3, 4].map(y => [...art].map(ch => GLYPHS[ch]![y]).join('.'))
+  const shown = e === 'bored' ? 1 + (Math.floor(t / 380) % art.length) : art.length
+  return [0, 1, 2, 3, 4].map(y => [...art].map((ch, i) => (i < shown ? GLYPHS[ch]![y]! : GLYPHS[ch]![y]!.replace(/X/g, '.'))).join('.'))
 }
 
-/** A speech bubble over the head centred at `cx`, kept on a stage `width` wide. */
-function emoteBubble(c: Canvas, e: Emote, cx: number, width: number) {
-  const rows = emoteRows(e)
+/**
+ * A speech bubble beside the wizard, toward the middle (`dir`: which way that is), its tail
+ * pointing back at them; `edgeX`: the sprite's inner edge, `headY`: the top of the head. Pops up as it starts.
+ */
+function emoteBubble(c: Canvas, e: Emote, t: number, edgeX: number, headY: number, dir: number, width: number) {
+  const rows = emoteRows(e, t)
   const bw = rows[0]!.length + 4
-  const bx = Math.max(0, Math.min(width - bw, Math.round(cx - bw / 2)))
-  for (let y = 0; y < 7; y++) {
+  const bh = rows.length + 4
+  const pop = t < 60 ? 2 : t < 120 ? 1 : t > EMOTE_MS - 160 ? -1 : 0
+  const by = Math.max(0, headY - 1 - Math.round(bh / 2)) + pop
+  const bx = Math.max(0, Math.min(width - bw - 1, dir > 0 ? edgeX + 1 : edgeX - bw))
+  // A shadow, down and away from the light.
+  for (let x = 1; x <= bw; x++) put(c, bx + x, by + bh, COLORS.bubbleShadow)
+  for (let y = 1; y < bh; y++) put(c, bx + bw, by + y, COLORS.bubbleShadow)
+  for (let y = 0; y < bh; y++) {
     for (let x = 0; x < bw; x++) {
-      const edge = y === 0 || y === 6 || x === 0 || x === bw - 1
-      // Rounded corners.
-      if ((y === 0 || y === 6) && (x === 0 || x === bw - 1)) continue
-      put(c, bx + x, y, edge ? COLORS.bubbleEdge : COLORS.bubble)
+      if ((y === 0 || y === bh - 1) && (x === 0 || x === bw - 1)) continue
+      const edge = y === 0 || y === bh - 1 || x === 0 || x === bw - 1
+      put(c, bx + x, by + y, edge ? COLORS.bubbleEdge : COLORS.bubble)
     }
   }
-  const tail = Math.max(bx + 2, Math.min(bx + bw - 3, Math.round(cx)))
-  put(c, tail, 7, COLORS.bubbleEdge)
+  // The tail, from the bottom corner nearest the wizard back toward its mouth.
+  const tx = dir > 0 ? bx + 1 : bx + bw - 2
+  put(c, tx, by + bh - 1, COLORS.bubble)
+  put(c, tx - dir, by + bh, COLORS.bubbleEdge)
+  put(c, tx - 2 * dir, by + bh + 1, COLORS.bubbleEdge)
   rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {
-      if (ch !== '.') put(c, bx + 2 + x, 1 + y, ch === 'R' ? COLORS.emoteRed : COLORS.emoteInk)
+      if (ch !== '.') put(c, bx + 2 + x, by + 2 + y, ch === 'R' ? COLORS.emoteRed : ch === 'S' ? COLORS.emoteSkin : COLORS.emoteInk)
     }),
   )
 }
 
-/** How an emote moves any wizard: only what every look shares (a hop, a lean, the staff raised). */
-function emoteMotion(e: Emote, t: number, dir: number): { dx: number; dy: number; raise: boolean } {
+/** A hop's height at `t`: an arc of `h` pixels between `from` and `to` ms, nothing outside. */
+function arcHop(t: number, from: number, to: number, h: number) {
+  return t < from || t >= to ? 0 : -Math.round(h * Math.sin((Math.PI * (t - from)) / (to - from)))
+}
+
+/**
+ * How an emote moves any wizard, from what every look shares: a lean (the sprite sheared,
+ * feet planted), a hop, the staff raised. Eases in and back out; `dir`: toward the other wizard.
+ */
+function emoteMotion(e: Emote, t: number, dir: number): { lean: number; dy: number; raise: boolean } {
+  const into = Math.min(1, t / 180)
+  const out = Math.min(1, Math.max(0, (EMOTE_MS - 200 - t) / 300))
+  const k = into * out
+  const m = (lean: number, dy: number, raise = false) => ({ lean: Math.round(lean * k), dy: Math.round(dy * out), raise })
   switch (e) {
-    case 'rude':
-      return { dx: t > 150 ? dir : 0, dy: 0, raise: false }
+    case 'rude': {
+      // Leans right in, jabbing twice.
+      const jab = (t > 700 && t < 820) || (t > 1100 && t < 1220) ? 1 : 0
+      return m(dir * (2 + jab), 0)
+    }
     case 'laugh':
-      return { dx: 0, dy: Math.floor(t / 110) % 2 ? -1 : 0, raise: false }
+      // Thrown back, shaking with it.
+      return m(-dir * (Math.floor(t / 120) % 2 ? 2 : 1), arcHop(t % 240, 0, 240, 1))
     case 'gg':
-      return { dx: 0, dy: t < 250 ? -1 : 0, raise: true }
+      // Staff up, one big jump and a small one.
+      return m(0, arcHop(t, 80, 560, 4) + arcHop(t, 640, 960, 2), t < EMOTE_MS - 250)
     case 'taunt':
-      return { dx: 0, dy: t % 500 < 180 ? -1 : 0, raise: false }
+      // Two cocky hops, leaning back.
+      return m(-dir * 1.5, arcHop(t, 100, 440, 3) + arcHop(t, 520, 860, 3))
     case 'bored':
-      return { dx: t > 300 ? -dir : 0, dy: 0, raise: false }
+      // Slumps back, swaying slowly.
+      return m(-dir * (1.5 + Math.sin(t / 380) * 0.8), 0)
     case 'love':
-      return { dx: 0, dy: Math.floor(t / 400) % 2 ? -1 : 0, raise: false }
+      // A slow sway, a little float.
+      return m(Math.sin(t / 260) * 2, arcHop(t % 900, 0, 900, 1))
   }
 }
 
@@ -1078,6 +1122,8 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
     for (let i = 0; i < lost * 3; i++) put(c, body(side).x + (rnd(seed, side === 'host' ? 1 : 2, i) - 0.5) * 9, GROUND_Y, COLORS.blood[i % 2 ? 0 : 3]!)
   }
 
+  /** Emote bubbles, drawn over everything once the wizards stand. */
+  const bubbles: { e: { emote: Emote; t: number }; x: number; y: number; dir: number }[] = []
   shake()
   for (const side of ['host', 'guest'] as const) {
     const pid = id[side]
@@ -1095,7 +1141,7 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
     const em = view.emotes?.[pid]
     const emoting = em && em.t >= 0 && em.t < EMOTE_MS ? em : undefined
     // Between rounds only: a round's own animation keeps the wizards where it needs them.
-    const motion = emoting && !playing ? emoteMotion(emoting.emote, emoting.t, dirOf(side)) : { dx: 0, dy: 0, raise: false }
+    const motion = emoting && !playing ? emoteMotion(emoting.emote, emoting.t, dirOf(side)) : { lean: 0, dy: 0, raise: false }
     const hop = (victorious && Math.floor(clock / 350) % 2 === 0 ? -1 : 0) + motion.dy
     const tint = hitDone && t < PUSH_END + 300 && Math.floor(t / 66) % 2 === 0 ? COLORS.hit : undefined
     if (side === deadSide && fall > 0) {
@@ -1113,9 +1159,10 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
           risingRocks(c, body(side).x, pt, seed)
         }
         avatarSphere(c, centre, formed, view.now, seed, false)
-        auraOutline(c, side, xs[side], top, COLORS.avatar.aura, look)
+        auraOutline(c, side, xs[side], top, COLORS.avatar.aura, look, motion.lean)
       }
-      wizard(c, side, xs[side] + motion.dx, {
+      wizard(c, side, xs[side], {
+        ...(motion.lean ? { lean: motion.lean } : {}),
         orb: victorious ? COLORS.spark[0]! : orb,
         blink,
         dy: hop + up,
@@ -1125,7 +1172,7 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
         ...(tint ? { tint } : {}),
       })
       if (glow) {
-        arrows(c, side, xs[side], top)
+        arrows(c, side, xs[side], top, motion.lean)
         avatarSphere(c, centre, formed, view.now, seed, true)
       }
     }
@@ -1147,11 +1194,9 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
       else rune(c, ix + 1, 3 + bob, view.now)
       shake()
     }
-    if (emoting) {
-      still()
-      emoteBubble(c, emoting.emote, body(side).x + motion.dx, width)
-      shake()
-    }
+    // Beside the inner edge of the sprite (past the staff and the hearts), level with the head.
+    const edge = side === 'host' ? xs.host + SPRITE_W + 1 : xs.guest - 2
+    if (emoting) bubbles.push({ e: emoting, x: edge + Math.max(0, dirOf(side) * motion.lean) * dirOf(side), y: SPRITE_TOP + hop + lift(side), dir: dirOf(side) })
   }
 
   if (playing && !pre && id.host && id.guest) {
@@ -1267,6 +1312,7 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
   still()
   // The HUD, over every effect.
   for (const side of ['host', 'guest'] as const) if (id[side]) hearts(c, xs[side], shownLife(side))
+  for (const b of bubbles) emoteBubble(c, b.e.emote, b.e.t, b.x, b.y, b.dir, width)
   if (deadSide && tt !== undefined && tt >= IMPACT_END + 300) {
     lensSplats(c, phase(tt, IMPACT_END + 300, DEATH_END - 600), view.now, seed + 3)
   }
