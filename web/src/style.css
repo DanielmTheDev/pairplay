@@ -61,10 +61,8 @@ canvas { image-rendering: pixelated; display: block; }
 .mana { color: var(--mana); font-weight: bold; }
 .timers { color: #ff6b6b; }
 .banner { border: 1px solid; border-radius: 8px; padding: 4px 10px; margin: 6px 0; }
-.log { margin-top: 10px; font-size: .9rem; max-height: 9.5em; overflow-y: auto; }
+.log { margin-top: 10px; font-size: .9rem; max-height: 12em; overflow-y: auto; }
 .log .chat b { color: #7fd8ff; }
-.log .round { color: var(--gold); font-weight: bold; }
-.log .chaos { color: #ffb347; }
 .invite { font-size: .85rem; }
 .invite code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; }
 .rules p { margin: .2em 0; min-height: 1em; white-space: pre-wrap; }
@@ -83,3 +81,20 @@ canvas { image-rendering: pixelated; display: block; }
 #tour .dots i.on { background: var(--gold); }
 #tour .tour-wheel { width: 70%; justify-self: center; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { #tour .spot { transition: none; } }
+.log .entry { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; border-bottom: 1px solid #1c2340; }
+.log .tag { flex: 0 0 2.6em; text-align: center; font-size: .8rem; color: var(--dim); background: var(--panel); border-radius: 4px; }
+.log .body { flex: 1; display: flex; flex-wrap: wrap; gap: 0 8px; }
+.log .round .tag { color: var(--gold); font-weight: bold; }
+.log .round .arrow { color: var(--dim); }
+.log .round .life { margin-left: auto; }
+.log .heal { color: #5cff8a; }
+.log b.seat0 { color: var(--host); }
+.log b.seat1 { color: var(--guest); }
+.log .over { color: var(--gold); font-weight: bold; }
+.log .chaos .body { color: #ffb347; }
+.log .info .body { color: var(--dim); }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--panel); border: 1px solid var(--gold); border-radius: 8px; padding: 8px 14px; transition: opacity .2s, transform .2s; z-index: 20;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }

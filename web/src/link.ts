@@ -3,7 +3,7 @@
 // host is the referee: it holds the hidden picks and decides every round.
 // No DOM here: the page (main.ts) reads the public fields and calls the verbs.
 
-import type { Action, Conn, Duel, Look, LogLine, Peer, Player } from '../../types'
+import type { Action, ChaosEvent, Conn, Duel, Look, LogLine, Peer, Player } from '../../types'
 import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, seat, summary, whyNot, type Intent } from '../../hooks/game'
 import { PING_MS, PROTOCOL, livePeers, makeRoomCode, normalizeRoomCode, parseLine, retryDelay, type Envelope } from '../../hooks/protocol'
 import { CHAOS_MS, roundMs, type StageView } from '../../hooks/scene'
@@ -29,6 +29,22 @@ export type Deps = {
   notify?(text: string): void
 }
 
+/** One round, laid out for the log: who cast what, who got hit, life after. */
+export type RoundInfo = {
+  n: number
+  picks: { id: string; name: string; action: Action }[]
+  hit: { id: string; name: string; dmg: number; stole: boolean } | null
+  heals: { id: string; name: string; n: number }[]
+  life: { id: string; name: string; life: number }[]
+}
+
+/** A log line: `text` always reads alone; rounds and chaos also carry their parts. */
+export type Entry = Omit<LogLine, 'kind'> & {
+  kind: LogLine['kind'] | 'round' | 'chaos' | 'over'
+  round?: RoundInfo
+  chaos?: ChaosEvent
+}
+
 export type Room = { code: string; role: 'host' | 'guest'; lastId?: string }
 
 /** What survives a reload. */
@@ -37,7 +53,7 @@ export type Snapshot = {
   duel: Duel
   picks: Record<string, Action>
   mine: { round: number; action: Action } | null
-  log: LogLine[]
+  log: Entry[]
 }
 
 const HELLO_MS = 1500
@@ -47,7 +63,7 @@ const RESEND_MS = 3000
 export class Link {
   room: Room | null = null
   peers: Record<string, Peer> = {}
-  log: LogLine[] = []
+  log: Entry[] = []
   conn: Conn = 'off'
   duel: Duel = INITIAL_DUEL
   /** Host only: the round's hidden picks, never broadcast. */
@@ -266,8 +282,8 @@ export class Link {
     this.d.onChange()
   }
 
-  private addLog(who: string, text: string, kind: LogLine['kind'] = 'info') {
-    this.log = [...this.log, { t: this.d.clock.now(), who, text, kind }].slice(-200)
+  private addLog(who: string, text: string, kind: Entry['kind'] = 'info', extra: Pick<Entry, 'round' | 'chaos'> = {}) {
+    this.log = [...this.log, { t: this.d.clock.now(), who, text, kind, ...extra }].slice(-200)
     this.changed()
   }
 
@@ -420,20 +436,35 @@ export class Link {
     const ms = roundMs(after)
     const now = this.d.clock.now()
     this.later(ms, () => {
-      const text = this.roundText(after) + (after.winner !== undefined ? ` · ${this.nameOf(after.winner)} wins!` : '')
-      this.addLog('⚔', text)
-      if (after.winner !== undefined) this.addLog('game', summary(after))
-      this.d.notify?.(text)
+      const won = after.winner !== undefined ? `${this.nameOf(after.winner)} wins!` : ''
+      const text = this.roundText(after)
+      const round = this.roundInfo(after)
+      this.addLog('⚔', text, 'round', round ? { round } : {})
+      if (won) this.addLog('⚔', summary(after), 'over')
+      this.d.notify?.(won ? `${text} · ${won}` : text)
     })
     const ch = after.chaos
     if (ch && ch.round === after.round && ch.round !== before.chaos?.round) {
       this.chaosAnim = { t0: now + ms }
       this.later(ms, () => {
         const info = CHAOS_INFO[ch.event]
-        this.addLog('chaos', `${info.name}: ${info.effect}`)
+        this.addLog('chaos', `${info.name}: ${info.effect}`, 'chaos', { chaos: ch.event })
       })
     }
     this.anim = { t0: now }
+  }
+
+  private roundInfo(d: Duel): RoundInfo | undefined {
+    if (!d.last) return undefined
+    const { round, picks, loser, dmg, stole, healed } = d.last
+    const who = (id: string) => ({ id, name: this.nameOf(id) })
+    return {
+      n: round,
+      picks: Object.entries(picks).map(([id, action]) => ({ ...who(id), action })),
+      hit: loser ? { ...who(loser), dmg, stole } : null,
+      heals: Object.entries(healed).map(([id, n]) => ({ ...who(id), n })),
+      life: Object.entries(d.players).map(([id, p]) => ({ ...who(id), life: p.life })),
+    }
   }
 
   private roundText(d: Duel) {

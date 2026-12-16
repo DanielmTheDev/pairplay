@@ -45,7 +45,8 @@ const COOLDOWN = '#ff6b6b'
 const LIFE = '#e8334a'
 const GOLD = '#e8b830'
 const INK = '#e9e6f6'
-const COLOR: Record<Action, string> = {
+/** Each action's colour: the rulebook's names, the page's log. */
+export const ACTION_COLOR: Record<Action, string> = {
   pass: '#b8b8c8',
   charge: '#ffe94a',
   shield: '#8ad8ff',
@@ -78,9 +79,9 @@ function wheel(reversed = false): RuleLine {
   const order: Element[] = reversed ? ['water', 'nature', 'fire'] : ['water', 'fire', 'nature']
   return order.flatMap((a, i) => [
     ...(i ? [{ text: ' · ', dim: true }] : []),
-    { text: a, color: COLOR[a], bold: true },
+    { text: a, color: ACTION_COLOR[a], bold: true },
     { text: ' beats ' },
-    { text: prey(a, reversed), color: COLOR[prey(a, reversed)], bold: true },
+    { text: prey(a, reversed), color: ACTION_COLOR[prey(a, reversed)], bold: true },
   ])
 }
 
@@ -89,22 +90,22 @@ export const RULE_PAGES: RulePage[] = [
     title: 'Actions',
     art: 'cards',
     lines: [
-      action('pass', COLOR.pass, COST.pass, 'nothing happens; you take any hit. Always allowed'),
-      action('charge', COLOR.charge, COST.charge, `+1 mana (+2 in the Avatar State). Not at ${MAX_MANA} mana`),
-      action('shield', COLOR.shield, COST.shield, 'blocks all damage and mana theft this round', SHIELD_COOLDOWN),
+      action('pass', ACTION_COLOR.pass, COST.pass, 'nothing happens; you take any hit. Always allowed'),
+      action('charge', ACTION_COLOR.charge, COST.charge, `+1 mana (+2 in the Avatar State). Not at ${MAX_MANA} mana`),
+      action('shield', ACTION_COLOR.shield, COST.shield, 'blocks all damage and mana theft this round', SHIELD_COOLDOWN),
       [
-        { text: 'fire', color: COLOR.fire, bold: true },
+        { text: 'fire', color: ACTION_COLOR.fire, bold: true },
         { text: ' · ', dim: true },
-        { text: 'water', color: COLOR.water, bold: true },
+        { text: 'water', color: ACTION_COLOR.water, bold: true },
         { text: ' · ', dim: true },
-        { text: 'nature', color: COLOR.nature, bold: true },
+        { text: 'nature', color: ACTION_COLOR.nature, bold: true },
         { text: ' ' },
         { text: gems(COST.fire), color: MANA },
         { text: ' 1 damage if it lands. The dot on a card is what it beats', dim: true },
       ],
-      action('drain', COLOR.drain, COST.drain, '1 damage and steals 1 mana; loses to any element', DRAIN_COOLDOWN),
-      action('heal', COLOR.heal, COST.heal, `+${HEAL_AMOUNT} life, up to ${START_LIFE}; fizzles if you are hit`, HEAL_COOLDOWN),
-      action('avatar', COLOR.avatar, COST.avatar, `needs ${AVATAR_NEEDS} mana; boosts you for ${AVATAR_ROUNDS} rounds (page 3)`, AVATAR_COOLDOWN),
+      action('drain', ACTION_COLOR.drain, COST.drain, '1 damage and steals 1 mana; loses to any element', DRAIN_COOLDOWN),
+      action('heal', ACTION_COLOR.heal, COST.heal, `+${HEAL_AMOUNT} life, up to ${START_LIFE}; fizzles if you are hit`, HEAL_COOLDOWN),
+      action('avatar', ACTION_COLOR.avatar, COST.avatar, `needs ${AVATAR_NEEDS} mana; boosts you for ${AVATAR_ROUNDS} rounds (page 3)`, AVATAR_COOLDOWN),
     ],
   },
   {

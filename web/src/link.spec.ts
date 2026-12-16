@@ -126,6 +126,22 @@ test('a round: both cast, the host resolves, the guest gets the result and both 
   clock.advance(10_000)
   expect(guest.frame(clock.now()).playing).toBe(false)
   expect(guest.log.at(-1)?.text).toMatch(/^round 1: .*bob -1/)
+  expect(guest.log.at(-1)).toMatchObject({
+    kind: 'round',
+    round: {
+      n: 1,
+      picks: [
+        { id: 'h', name: 'alice', action: 'fire' },
+        { id: 'g', name: 'bob', action: 'charge' },
+      ],
+      hit: { id: 'g', name: 'bob', dmg: 1, stole: false },
+      heals: [],
+      life: [
+        { id: 'h', name: 'alice', life: 3 },
+        { id: 'g', name: 'bob', life: 2 },
+      ],
+    },
+  })
 })
 
 test('an illegal cast is refused here, nothing sent', async () => {

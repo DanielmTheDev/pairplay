@@ -27,7 +27,9 @@ import {
   lookColor,
   stageColumns,
 } from '../../hooks/scene'
+import { CARD_KEYS, CHAT_KEY, LEAVE_KEY, shortcut } from './keys'
 import { Link, timers, type Snapshot } from './link'
+import { entryHtml, esc } from './log'
 import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
 import { connect } from './ws'
@@ -54,16 +56,7 @@ const WIZARD_W = 11
 const ONE_ROW_MIN = 560
 /** Each card's slot when two rows of four fill the stage's width: wider cards, same height. */
 const WIDE_COLS = STAGE_COLS / PER_ROW
-const CARDS: { action: Action; key: string }[] = [
-  { action: 'fire', key: '1' },
-  { action: 'water', key: '2' },
-  { action: 'nature', key: '3' },
-  { action: 'drain', key: 'd' },
-  { action: 'charge', key: 'c' },
-  { action: 'shield', key: 's' },
-  { action: 'heal', key: 'h' },
-  { action: 'avatar', key: 'a' },
-]
+const CARDS = CARD_KEYS
 
 /** The cards as the page is wide now: one row of eight, or two of four; both as wide as the stage. */
 function cardLayout() {
@@ -103,7 +96,6 @@ function savedLook(): Look | undefined {
 
 const app = document.getElementById('app')!
 
-const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const pct = (cols: number) => `${(100 * cols) / STAGE_COLS}%`
 
 function makeLink(name: string) {
@@ -152,6 +144,35 @@ function askToNotify() {
   if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
 }
 
+const inviteUrl = (code: string) => `${location.origin}${location.pathname}#${code}`
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function toast(text: string) {
+  let el = document.getElementById('toast')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'toast'
+    el.className = 'toast'
+    el.setAttribute('role', 'status')
+    document.body.append(el)
+  }
+  el.textContent = text
+  el.classList.add('on')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => el.classList.remove('on'), 3500)
+}
+
+async function copyInvite(code: string) {
+  try {
+    await navigator.clipboard.writeText(inviteUrl(code))
+    toast('📋 Invite link copied: send it to the other player')
+    return true
+  } catch {
+    toast('Could not copy: use the copy button')
+    return false
+  }
+}
+
 function setHash(code: string | null) {
   history.replaceState(null, '', code ? `#${code}` : location.pathname)
 }
@@ -186,8 +207,10 @@ function lobby() {
   }
   document.getElementById('host')!.onclick = () => {
     link = named()
-    setHash(link.host())
+    const code = link.host()
+    setHash(code)
     room()
+    void copyInvite(code)
   }
   document.getElementById('join')!.onsubmit = e => {
     e.preventDefault()
@@ -208,7 +231,7 @@ function room() {
   app.innerHTML = `
     <div class="row spread">
       <h1 id="title"></h1>
-      <div class="row" id="hdr"><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave</button></div>
+      <div class="row" id="hdr"><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave <span class="dim">${LEAVE_KEY}</span></button></div>
     </div>
     <div id="invite" class="invite dim"></div>
     <div id="peers" class="dim"></div>
@@ -221,7 +244,7 @@ function room() {
     <div id="book"></div>
     <div id="flash" class="dim"></div>
     <div id="log" class="log"></div>
-    <form id="say" class="row" style="margin-top:8px"><input id="msg" maxlength="500" placeholder="message to the other player" /><button>send</button></form>
+    <form id="say" class="row" style="margin-top:8px"><input id="msg" maxlength="500" placeholder="message to the other player · ${CHAT_KEY} or enter" /><button>send</button></form>
     <div id="picker" class="overlay" hidden></div>
     <div id="tour"></div>`
   picking = false
@@ -232,20 +255,19 @@ function room() {
     if (onMyWizard(stage, e)) openPicker()
   }
   stage.onmousemove = e => (stage.style.cursor = onMyWizard(stage, e) ? 'pointer' : '')
-  document.getElementById('leave')!.onclick = () => {
-    link?.leave()
-    link = undefined
-    sessionStorage.removeItem(SESSION_KEY)
-    setHash(null)
-    lobby()
-  }
+  document.getElementById('leave')!.onclick = leave
   document.getElementById('rules')!.onclick = toggleRules
+  const msg = document.getElementById('msg') as HTMLInputElement
   document.getElementById('say')!.onsubmit = e => {
     e.preventDefault()
-    const msg = document.getElementById('msg') as HTMLInputElement
     const text = msg.value.trim()
     if (text) void link?.say(text)
     msg.value = ''
+    // Back to the cards: the game keys work again.
+    msg.blur()
+  }
+  msg.onkeydown = e => {
+    if (e.key === 'Escape') msg.blur()
   }
   dirty = true
   // First time in a room, in this browser: the tour, once the page has drawn.
@@ -375,6 +397,17 @@ function renderTour() {
   tip.style.left = `${left}px`
 }
 
+function leave() {
+  const g = link?.duel
+  const midDuel = g && !link?.spectating && Object.keys(g.players).length >= 2 && g.round > 1 && g.winner === undefined
+  if (midDuel && !confirm('Leave the duel?')) return
+  link?.leave()
+  link = undefined
+  sessionStorage.removeItem(SESSION_KEY)
+  setHash(null)
+  lobby()
+}
+
 function toggleRules() {
   rulesPage = rulesPage === null ? 0 : null
   dirty = true
@@ -491,10 +524,9 @@ function renderText(playing: boolean) {
   const g = l.duel
   const role = l.spectating ? 'watching' : r.role
   set('title', `Room ${esc(r.code)} <span class="dim">· ${l.conn} · ${role} · you are ${esc(l.name)}</span>`)
-  const url = `${location.origin}${location.pathname}#${r.code}`
-  set('invite', `invite: <code>${esc(url)}</code> <button id="copy">copy</button>`)
+  set('invite', `invite: <code>${esc(inviteUrl(r.code))}</code> <button id="copy">copy</button>`)
   const copy = document.getElementById('copy')
-  if (copy) copy.onclick = () => void navigator.clipboard.writeText(url).then(() => (copy.textContent = 'copied'))
+  if (copy) copy.onclick = () => void copyInvite(r.code)
   const live = l.livePeers()
   set('peers', live.length ? `with: ${live.map(([, p]) => esc(p.name)).join(', ')}` : 'waiting for the other player…')
   set('round', `<b>${playing ? `round ${g.round - 1}…` : g.winner ? `${esc(l.nameOf(g.winner))} wins!` : `round ${g.round}`}</b>`)
@@ -598,12 +630,8 @@ function renderText(playing: boolean) {
   set(
     'log',
     l.log
-      .slice(-30)
-      .map(x =>
-        x.kind === 'chat'
-          ? `<div class="chat"><b>${esc(x.who)}</b>: ${esc(x.text)}</div>`
-          : `<div class="${x.who === '⚔' ? 'round' : x.who === 'chaos' ? 'chaos' : ''}">${esc(x.who)} ${esc(x.text)}</div>`,
-      )
+      .slice(-40)
+      .map(x => entryHtml(x, l.me))
       .join(''),
   )
   const log = document.getElementById('log')
@@ -648,7 +676,7 @@ function frame() {
 // ─── keys, start ───────────────────────────────────────────────────────────
 
 document.addEventListener('keydown', e => {
-  if (!link?.room || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === 'INPUT') return
+  if (!link?.room || e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as HTMLElement).tagName === 'INPUT') return
   const k = e.key.toLowerCase()
   if (picking) return void (k === 'escape' && closePicker())
   // The tour takes the keys while it is up: arrows to move, Esc to skip.
@@ -658,15 +686,33 @@ document.addEventListener('keydown', e => {
     else if (k === 'arrowleft') goTour(touring.step - 1)
     return
   }
-  if (k === 'n') return void ask({ kind: 'restart' })
   const asker = link.duel.restart
-  if (k === 'y' && asker && asker !== link.me) return void ask({ kind: 'restart' })
-  if (k === 'b') return toggleRules()
-  if (rulesPage !== null && /^[1-9]$/.test(k) && RULE_PAGES[Number(k) - 1]) return void ((rulesPage = Number(k) - 1), (dirty = true))
-  if (k === 'r' && link.duel.winner !== undefined) return void cast('rematch')
-  if (k === 'p') return void cast('pass')
-  const card = CARDS.find(c => c.key === k)
-  if (card && rulesPage === null) void cast(card.action)
+  const cmd = shortcut(e.key, {
+    rules: rulesPage !== null,
+    over: link.duel.winner !== undefined,
+    pages: RULE_PAGES.length,
+    restartAsked: !!asker && asker !== link.me,
+  })
+  if (!cmd) return
+  switch (cmd.kind) {
+    case 'chat':
+      e.preventDefault()
+      return void (document.getElementById('msg') as HTMLInputElement | null)?.focus()
+    case 'leave':
+      return leave()
+    case 'restart':
+      return void ask({ kind: 'restart' })
+    case 'rules':
+      return toggleRules()
+    case 'page':
+      return void ((rulesPage = cmd.page), (dirty = true))
+    case 'rematch':
+      return void cast('rematch')
+    case 'pass':
+      return void cast('pass')
+    case 'cast':
+      return void cast(cmd.action)
+  }
 })
 
 document.addEventListener('visibilitychange', () => {
