@@ -33,7 +33,7 @@ const AVATAR_FLASH = 260
 const AVATAR_LIFT = 4
 const AVATAR_SPHERE = 0.8
 
-/** A speech bubble's pixel content per emote: X ink, R red, S skin; letters come from GLYPHS. */
+/** A speech bubble's pixel content per emote: X ink, R red, S skin, B a tear; letters come from GLYPHS. */
 const EMOTE_ART: Record<Emote, string[] | string> = {
   rude: ['..XXX..', '..XSX..', '..XSX..', 'XXXSXXX', 'XSXSXSX', 'XSSSSSX', 'XSSSSSX', '.XSSSX.', '..XXX..'],
   laugh: 'HA',
@@ -41,6 +41,8 @@ const EMOTE_ART: Record<Emote, string[] | string> = {
   taunt: 'EZ',
   bored: 'ZZZ',
   love: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'],
+  bring: ['.XXXXXXX.', 'XSXSXSXSX', 'XSXSXSXSX', 'XXXXXXXXX', 'XSXXXXXSX', 'XSSSSSSSX', '.XSSSSSX.', '..XXXXX..'],
+  sad: ['..XXXXX..', '.X.....X.', 'X..X.X..X', 'X..B....X', 'X..B....X', 'X..XXX..X', 'X.X...X.X', '.X.....X.', '..XXXXX..'],
 }
 
 export const COLORS = {
@@ -137,6 +139,7 @@ export const COLORS = {
   emoteInk: 0x2a1840,
   emoteRed: 0xe8334a,
   emoteSkin: 0xf2c9a0,
+  emoteTear: 0x4fb0ff,
   crater: 0xc9c6a8,
   star: [0xfffbe0, 0x9aa0c8],
   hills: [0x1c1430, 0x241a3c],
@@ -964,7 +967,7 @@ function emoteBubble(c: Canvas, e: Emote, t: number, edgeX: number, headY: numbe
   put(c, tx - 2 * dir, by + bh + 1, COLORS.bubbleEdge)
   rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {
-      if (ch !== '.') put(c, bx + 2 + x, by + 2 + y, ch === 'R' ? COLORS.emoteRed : ch === 'S' ? COLORS.emoteSkin : COLORS.emoteInk)
+      if (ch !== '.') put(c, bx + 2 + x, by + 2 + y, ch === 'R' ? COLORS.emoteRed : ch === 'S' ? COLORS.emoteSkin : ch === 'B' ? COLORS.emoteTear : COLORS.emoteInk)
     }),
   )
 }
@@ -1004,6 +1007,14 @@ function emoteMotion(e: Emote, t: number, dir: number): { lean: number; dy: numb
     case 'love':
       // A slow sway, a little float.
       return m(Math.sin(t / 260) * 2, arcHop(t % 900, 0, 900, 1))
+    case 'bring': {
+      // A boxer's bounce: up on the toes, rocking in and back.
+      const beat = Math.floor(t / 300) % 2
+      return m(dir * (beat ? 1.5 : -1), arcHop(t % 300, 0, 300, 2))
+    }
+    case 'sad':
+      // Head hung, a sob now and then.
+      return m(dir * 1.5, arcHop(t % 650, 0, 120, 1))
   }
 }
 

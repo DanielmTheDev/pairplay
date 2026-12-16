@@ -39,7 +39,9 @@ test('e opens the emotes, a digit sends one, e or esc closes', () => {
   const open = { ...base, emotes: true }
   expect(shortcut('1', open)).toEqual({ kind: 'emote', emote: 'rude' })
   expect(shortcut('6', open)).toEqual({ kind: 'emote', emote: 'love' })
-  expect(shortcut('7', open)).toBeNull()
+  expect(shortcut('7', open)).toEqual({ kind: 'emote', emote: 'bring' })
+  expect(shortcut('8', open)).toEqual({ kind: 'emote', emote: 'sad' })
+  expect(shortcut('9', open)).toBeNull()
   expect(shortcut('c', open)).toBeNull()
   expect(shortcut('e', open)).toEqual({ kind: 'emotes' })
   expect(shortcut('Escape', open)).toEqual({ kind: 'emotes' })

@@ -74,7 +74,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Words without words',
     target: { kind: 'emote' },
     emote: true,
-    text: 'A duel is also a conversation. Open the emotes (e) and pick one (1–6): your wizard taunts, laughs, salutes or sulks, and a bubble says it for them. Your rival sees it at once; it changes nothing in the duel.',
+    text: 'A duel is also a conversation. Open the emotes (e) and pick one (1–8): your wizard taunts, laughs, salutes, sulks or squares up, and a bubble says it for them. Your rival sees it at once; it changes nothing in the duel.',
   },
   {
     title: 'Your grimoire',

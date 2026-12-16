@@ -110,7 +110,7 @@ canvas { image-rendering: pixelated; display: block; }
 
 .emote-wrap { position: relative; }
 .emotes {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; display: grid; grid-template-columns: repeat(3, 5.2em); gap: 6px;
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 5.2em); gap: 6px;
   background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
   animation: emotes-in .12s ease-out;
 }

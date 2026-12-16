@@ -746,3 +746,15 @@ test('emotes: a lean bends the wizard, feet stay planted', async () => {
   expect(crop(rude, feet)).toBe(crop(still, feet))
   expect(crop(rude, { x0: 0, x1: 14, y0: SPRITE_TOP, y1: SPRITE_TOP + 4 })).not.toBe(crop(still, { x0: 0, x1: 14, y0: SPRITE_TOP, y1: SPRITE_TOP + 4 }))
 })
+
+test('emotes: bring it on is a fist in the bubble, the wizard bouncing like a boxer', async () => {
+  const d = duel()
+  const px = drawStage(d, W, view({ emotes: { h: { emote: 'bring', t: 400 } } }))
+  expect(has(px, COLORS.emoteSkin)).toBe(true)
+  expect(has(px, COLORS.bubble)).toBe(true)
+})
+
+test('emotes: sad is a frown and a blue tear', async () => {
+  const px = drawStage(duel(), W, view({ emotes: { g: { emote: 'sad', t: 400 } } }))
+  expect(has(px, COLORS.emoteTear)).toBe(true)
+})
