@@ -3,7 +3,7 @@
 // host is the referee: it holds the hidden picks and decides every round.
 // No DOM here: the page (main.ts) reads the public fields and calls the verbs.
 
-import type { Action, ChaosEvent, Conn, Duel, Look, LogLine, Peer, Player } from '../../types'
+import type { Action, ChaosEvent, Conn, Duel, Look, LogLine, Peer } from '../../types'
 import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, isChaosEvent, seat, summary, whyNot, type Intent } from '../../hooks/game'
 import { PING_MS, PROTOCOL, livePeers, makeRoomCode, normalizeRoomCode, parseLine, retryDelay, type Envelope } from '../../hooks/protocol'
 import { CHAOS_MS, roundMs, type StageView } from '../../hooks/scene'
@@ -486,15 +486,4 @@ function withoutChaos({ chaos: _gone, ...d }: Duel): Duel {
 
 function describe(intent: Intent) {
   return intent.kind === 'act' ? intent.action : intent.kind
-}
-
-/** The timers that lock a move, for the line under the stage. */
-export function timers(p: Player) {
-  return [
-    ...(p.shieldCooldown > 0 ? [`shield in ${p.shieldCooldown}`] : []),
-    ...(p.drainCooldown > 0 ? [`drain in ${p.drainCooldown}`] : []),
-    ...(p.healCooldown > 0 ? [`heal in ${p.healCooldown}`] : []),
-    ...(p.avatarRounds > 0 ? [`avatar ${p.avatarRounds} round${p.avatarRounds === 1 ? '' : 's'}`] : []),
-    ...(p.avatarCooldown > 0 ? [`avatar in ${p.avatarCooldown}`] : []),
-  ]
 }

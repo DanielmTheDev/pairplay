@@ -28,7 +28,8 @@ import {
   stageColumns,
 } from '../../hooks/scene'
 import { CARD_KEYS, CHAT_KEY, LEAVE_KEY, shortcut } from './keys'
-import { Link, timers, type Snapshot } from './link'
+import { cooldownChips } from './chips'
+import { Link, type Snapshot } from './link'
 import { entryHtml, esc } from './log'
 import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
@@ -548,9 +549,8 @@ function renderText(playing: boolean) {
         const color = lookColor(p.look) ?? (left ? 'var(--host)' : 'var(--guest)')
         const state = playing || g.winner ? '' : p.picked ? '✦' : '…'
         const mana = '◆'.repeat(Math.max(0, p.mana)) + '◇'.repeat(Math.max(0, MAX_MANA - p.mana))
-        const t = timers(p).map(x => ` · ${x}`).join('')
         const name = `<b style="color:${color}">${esc(p.name)}</b>${id === l.me ? ' <span class="dim">(you)</span>' : ''}`
-        const rest = `<span class="dim">${state}</span> <span class="mana">${mana}</span><span class="timers">${esc(t)}</span>`
+        const rest = `<span class="dim">${state}</span> <span class="mana">${mana}</span><span class="chips">${cooldownChips(p)}</span>`
         return `<div class="${left ? 'left' : 'right'}">${left ? `${name} ${rest}` : `${rest} ${name}`}</div>`
       })
       .join(''),

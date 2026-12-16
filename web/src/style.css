@@ -59,7 +59,17 @@ canvas { image-rendering: pixelated; display: block; }
   .portrait.big { width: 96px; }
 }
 .mana { color: var(--mana); font-weight: bold; }
-.timers { color: #ff6b6b; }
+.chips { display: inline-flex; gap: 4px; margin: 0 4px; vertical-align: middle; }
+.chip {
+  display: inline-flex; align-items: center; gap: 2px; font-size: .75rem; font-weight: bold; line-height: 1;
+  padding: 2px 6px 2px 4px; border-radius: 999px; color: var(--c); border: 1px solid var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.chip i { font-style: normal; font-size: .85rem; }
+.chip.cd { opacity: .85; }
+.chip.live { box-shadow: 0 0 6px var(--c); animation: chip-pulse 1.4s ease-in-out infinite; }
+@keyframes chip-pulse { 50% { box-shadow: 0 0 1px var(--c); } }
+@media (prefers-reduced-motion: reduce) { .chip.live { animation: none; } }
 .banner { border: 1px solid; border-radius: 8px; padding: 4px 10px; margin: 6px 0; }
 .log { margin-top: 10px; font-size: .9rem; max-height: 12em; overflow-y: auto; }
 .log .chat b { color: #7fd8ff; }
