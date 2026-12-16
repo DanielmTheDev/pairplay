@@ -33,3 +33,15 @@ test('n asks to restart, y agrees only when the other player asked', () => {
   expect(shortcut('y', base)).toBeNull()
   expect(shortcut('y', { ...base, restartAsked: true })).toEqual({ kind: 'restart' })
 })
+
+test('e opens the emotes, a digit sends one, e or esc closes', () => {
+  expect(shortcut('e', base)).toEqual({ kind: 'emotes' })
+  const open = { ...base, emotes: true }
+  expect(shortcut('1', open)).toEqual({ kind: 'emote', emote: 'rude' })
+  expect(shortcut('6', open)).toEqual({ kind: 'emote', emote: 'love' })
+  expect(shortcut('7', open)).toBeNull()
+  expect(shortcut('c', open)).toBeNull()
+  expect(shortcut('e', open)).toEqual({ kind: 'emotes' })
+  expect(shortcut('Escape', open)).toEqual({ kind: 'emotes' })
+  expect(shortcut('Escape', base)).toBeNull()
+})

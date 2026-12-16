@@ -27,7 +27,8 @@ import {
   lookColor,
   stageColumns,
 } from '../../hooks/scene'
-import { CARD_KEYS, CHAT_KEY, LEAVE_KEY, shortcut } from './keys'
+import { EMOTES, EMOTE_INFO, type Emote } from '../../hooks/emotes'
+import { CARD_KEYS, CHAT_KEY, EMOTE_KEY, LEAVE_KEY, shortcut } from './keys'
 import { cooldownChips } from './chips'
 import { Link, type Snapshot } from './link'
 import { entryHtml, esc } from './log'
@@ -85,6 +86,8 @@ let rulesPage: number | null = null
 let hover: { row: number; i: number } | null = null
 let dirty = true
 let picking = false
+/** The emote menu is open. */
+let emoting = false
 
 function savedLook(): Look | undefined {
   try {
@@ -232,7 +235,9 @@ function room() {
   app.innerHTML = `
     <div class="row spread">
       <h1 id="title"></h1>
-      <div class="row" id="hdr"><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave <span class="dim">${LEAVE_KEY}</span></button></div>
+      <div class="row" id="hdr"><span class="emote-wrap"><button id="emote" title="emotes">😀 emote <span class="dim">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
+        (e, i) => `<button data-emote="${e}"><span class="dim">${i + 1}</span> ${EMOTE_INFO[e].emoji} ${esc(EMOTE_INFO[e].label)}</button>`,
+      ).join('')}</div></span><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave <span class="dim">${LEAVE_KEY}</span></button></div>
     </div>
     <div id="invite" class="invite dim"></div>
     <div id="peers" class="dim"></div>
@@ -249,7 +254,13 @@ function room() {
     <div id="picker" class="overlay" hidden></div>
     <div id="tour"></div>`
   picking = false
+  emoting = false
   touring = null
+  document.getElementById('emote')!.onclick = e => {
+    e.stopPropagation()
+    toggleEmotes()
+  }
+  document.querySelectorAll<HTMLButtonElement>('#emotes [data-emote]').forEach(b => (b.onclick = () => void sendEmote(b.dataset.emote as Emote)))
   document.getElementById('restart')!.onclick = () => void ask({ kind: 'restart' })
   const stage = document.getElementById('stage') as HTMLCanvasElement
   stage.onclick = e => {
@@ -408,6 +419,24 @@ function leave() {
   setHash(null)
   lobby()
 }
+
+function toggleEmotes(open = !emoting) {
+  emoting = open
+  const menu = document.getElementById('emotes')
+  if (menu) menu.hidden = !open
+}
+
+async function sendEmote(e: Emote) {
+  toggleEmotes(false)
+  if (!link) return
+  if (!(await link.emote(e))) flash = link.duel.players[link.me] ? 'not so fast: one emote at a time' : 'only the two wizards emote'
+  dirty = true
+}
+
+// A click anywhere else closes the emote menu.
+document.addEventListener('click', e => {
+  if (emoting && !(e.target as HTMLElement).closest('.emote-wrap')) toggleEmotes(false)
+})
 
 function toggleRules() {
   rulesPage = rulesPage === null ? 0 : null
@@ -692,6 +721,7 @@ document.addEventListener('keydown', e => {
     over: link.duel.winner !== undefined,
     pages: RULE_PAGES.length,
     restartAsked: !!asker && asker !== link.me,
+    emotes: emoting,
   })
   if (!cmd) return
   switch (cmd.kind) {
@@ -700,6 +730,10 @@ document.addEventListener('keydown', e => {
       return void (document.getElementById('msg') as HTMLInputElement | null)?.focus()
     case 'leave':
       return leave()
+    case 'emotes':
+      return toggleEmotes()
+    case 'emote':
+      return void sendEmote(cmd.emote)
     case 'restart':
       return void ask({ kind: 'restart' })
     case 'rules':

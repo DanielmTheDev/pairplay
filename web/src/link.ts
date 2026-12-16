@@ -7,6 +7,7 @@ import type { Action, ChaosEvent, Conn, Duel, Look, LogLine, Peer } from '../../
 import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, isChaosEvent, seat, summary, whyNot, type Intent } from '../../hooks/game'
 import { PING_MS, PROTOCOL, livePeers, makeRoomCode, normalizeRoomCode, parseLine, retryDelay, type Envelope } from '../../hooks/protocol'
 import { CHAOS_MS, roundMs, type StageView } from '../../hooks/scene'
+import { EMOTE_GAP_MS, EMOTE_MS, isEmote, type Emote } from '../../hooks/emotes'
 
 export type Clock = {
   now(): number
@@ -59,6 +60,8 @@ export type Snapshot = {
 const HELLO_MS = 1500
 const FIRST_PING_MS = 5000
 const RESEND_MS = 3000
+/** An emote sent longer ago than this is a replay: skipped. */
+const EMOTE_STALE_MS = 10_000
 
 export class Link {
   room: Room | null = null
@@ -71,6 +74,8 @@ export class Link {
   /** Guest only: what I cast this round, for the icon over my head. */
   mine: { round: number; action: Action } | null = null
 
+  /** Who emoted last, and when: never part of the duel, gone on its own. */
+  private emotes: Record<string, { emote: Emote; t0: number }> = {}
   private anim: { t0: number } | undefined
   private chaosAnim: { t0: number } | undefined
   private timers: (() => void)[] = []
@@ -143,6 +148,18 @@ export class Link {
     return this.send('say', text)
   }
 
+  /** Plays an emote on both stages; false: not seated, or too soon after the last. */
+  async emote(e: Emote) {
+    if (!this.room || !this.duel.players[this.me]) return false
+    const now = this.d.clock.now()
+    const last = this.emotes[this.me]
+    if (last && now - last.t0 < EMOTE_GAP_MS) return false
+    this.emotes = { ...this.emotes, [this.me]: { emote: e, t0: now } }
+    this.changed()
+    void this.send('emote', { emote: e, at: now })
+    return true
+  }
+
   /** Casts or asks for the rematch; answers what happened, for the page to show. */
   async act(intent: Intent): Promise<string> {
     if (!this.room) return 'Not in a room.'
@@ -212,9 +229,15 @@ export class Link {
     }
     const ct = this.chaosAnim ? now - this.chaosAnim.t0 : undefined
     const chaosT = ct !== undefined && ct >= 0 && ct < CHAOS_MS ? ct : undefined
+    const emotes = Object.fromEntries(
+      Object.entries(this.emotes)
+        .map(([id, e]) => [id, { emote: e.emote, t: now - e.t0 }] as const)
+        .filter(([, e]) => e.t >= 0 && e.t < EMOTE_MS),
+    )
     const view: StageView = {
       me: this.me,
       now,
+      ...(Object.keys(emotes).length ? { emotes } : {}),
       ...(t !== undefined ? { t } : {}),
       ...(myPick ? { myPick } : {}),
       ...(chaosT !== undefined ? { chaosT } : {}),
@@ -271,6 +294,7 @@ export class Link {
     for (const cancel of this.timers) cancel()
     this.timers = []
     this.pending = undefined
+    this.emotes = {}
     this.anim = undefined
     this.chaosAnim = undefined
   }
@@ -369,6 +393,15 @@ export class Link {
         this.seen(env)
         this.addLog(env.name, String(env.payload ?? '').slice(0, 500), 'chat')
         return
+      case 'emote': {
+        this.seen(env)
+        // Only a seated wizard, only a known emote, only a fresh one (not replayed after a reconnect).
+        const { emote, at } = (env.payload ?? {}) as { emote?: unknown; at?: unknown }
+        const now = this.d.clock.now()
+        const fresh = typeof at === 'number' && Math.abs(now - at) < EMOTE_STALE_MS
+        if (isEmote(emote) && fresh && this.duel.players[env.from]) this.emotes = { ...this.emotes, [env.from]: { emote, t0: now } }
+        return
+      }
       case 'intent':
         this.seen(env)
         // Answered even when refused: the guest learns the truth either way.

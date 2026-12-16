@@ -34,6 +34,8 @@ import {
   roundMs,
   stageColumns,
 } from './scene'
+import type { StageView } from './scene'
+import { EMOTES, EMOTE_MS } from './emotes'
 
 const W = 48
 
@@ -103,7 +105,7 @@ function bbox(px: Uint32Array, colors: number | readonly number[]) {
 const G = COLORS.guest
 const GUEST_BODY = [G.H, G.h, G.S, G.L, G.R, G.r]
 
-const view = (over: { me?: string; myPick?: Action; t?: number; now?: number; chaosT?: number } = {}) => ({ now: 0, ...over })
+const view = (over: { me?: string; myPick?: Action; t?: number; now?: number; chaosT?: number; emotes?: StageView['emotes'] } = {}) => ({ now: 0, ...over })
 
 test('sprites are rectangular', async () => {
   for (const s of Object.values(SPRITES)) expect(new Set(s.map(r => r.length)).size).toBe(1)
@@ -678,4 +680,41 @@ test('portrait: one wizard for the picker, in their coat and head colors', async
   expect(px.includes(COATS[5]!)).toBe(true)
   expect(px.includes(HEADS[2]!)).toBe(true)
   expect(px.includes(FIGURES[1]!.skin)).toBe(true)
+})
+
+// ─── emotes ──────────────────────────────────────────────────────────────────
+
+/** The host's column, above their head: where a bubble goes. */
+const HEAD: Box = { x0: 0, x1: W / 2, y0: 0, y1: SPRITE_TOP }
+
+test('emotes: a bubble over the wizard while it plays, gone after', async () => {
+  const d = duel()
+  for (const emote of EMOTES) {
+    expect(has(drawStage(d, W, view({ emotes: { h: { emote, t: 300 } } })), COLORS.bubble, HEAD)).toBe(true)
+    expect(has(drawStage(d, W, view({ emotes: { h: { emote, t: EMOTE_MS } } })), COLORS.bubble)).toBe(false)
+  }
+  expect(has(drawStage(d, W, view()), COLORS.bubble)).toBe(false)
+})
+
+test('emotes: every one also moves the wizard, whatever wizard they picked', async () => {
+  const d = duel({ players: { h: P('dani', { look: { figure: 2, coat: 3, head: 1 } }), g: P('caren') } })
+  const body: Box = { x0: 0, x1: W / 2, y0: SPRITE_TOP, y1: STAGE_PX_H }
+  const crop = (px: Uint32Array) => {
+    const out: number[] = []
+    for (let y = body.y0; y < body.y1; y++) for (let x = body.x0; x < body.x1; x++) out.push(px[y * W + x]!)
+    return out.join()
+  }
+  const still = crop(drawStage(d, W, view({ now: 5000 })))
+  for (const emote of EMOTES) {
+    const frames = [100, 250, 400, 650, 900, 1300].map(t => crop(drawStage(d, W, view({ now: 5000, emotes: { h: { emote, t } } }))))
+    expect(frames.some(f => f !== still)).toBe(true)
+  }
+})
+
+test('emotes: the bubble stays on the stage at either edge', async () => {
+  const d = duel()
+  for (const id of ['h', 'g']) {
+    const px = drawStage(d, W, view({ emotes: { [id]: { emote: 'laugh', t: 300 } } }))
+    expect(bbox(px, COLORS.bubble)).toBeDefined()
+  }
 })

@@ -6,6 +6,7 @@
 
 import type { Action, Duel, Element, Look, Player } from '../types'
 import { CHAOS_INFO, COST, costOf, empowered, holds, isElement, MAX_MANA, needOf, prey, whyNot, type Ctx } from './game'
+import { EMOTE_MS, type Emote } from './emotes'
 
 export const STAGE_ROWS = 16
 export const STAGE_PX_H = STAGE_ROWS * 2
@@ -31,6 +32,16 @@ const AVATAR_FLASH = 260
 /** Pixels an avatar floats off the ground, bobbing a pixel either way; how big its sphere stays. */
 const AVATAR_LIFT = 4
 const AVATAR_SPHERE = 0.8
+
+/** A speech bubble's pixel content per emote: X ink, R red; letters come from GLYPHS. */
+const EMOTE_ART: Record<Emote, string[] | string> = {
+  rude: ['..X..', '..X..', '.XXX.', 'XXXXX', '.XXX.'],
+  laugh: 'HA',
+  gg: 'GG',
+  taunt: 'EZ',
+  bored: 'ZZ',
+  love: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'],
+}
 
 export const COLORS = {
   host: { H: 0x3355dd, h: 0xffdd33, S: 0xf2c9a0, E: 0x222222, B: 0xeeeeee, R: 0x2b44b8, r: 0x1c2f80, T: 0x8b5a2b, O: 0x99ddff },
@@ -120,6 +131,10 @@ export const COLORS = {
   koEdge: 0x2a0a00,
   spark: [0xfff6a0, 0xfffffe],
   moon: 0xf3f0d2,
+  bubble: 0xf4f1e8,
+  bubbleEdge: 0x1a1030,
+  emoteInk: 0x2a1840,
+  emoteRed: 0xe8334a,
   crater: 0xc9c6a8,
   star: [0xfffbe0, 0x9aa0c8],
   hills: [0x1c1430, 0x241a3c],
@@ -266,6 +281,11 @@ const GLYPHS: Record<string, string[]> = {
   '8': ['XXX', 'X.X', 'XXX', 'X.X', 'XXX'],
   '9': ['XXX', 'X.X', 'XXX', '..X', 'XXX'],
   '0': ['XXX', 'X.X', 'X.X', 'X.X', 'XXX'],
+  H: ['X.X', 'X.X', 'XXX', 'X.X', 'X.X'],
+  A: ['.X.', 'X.X', 'XXX', 'X.X', 'X.X'],
+  G: ['XXX', 'X..', 'X.X', 'X.X', 'XXX'],
+  E: ['XXX', 'X..', 'XX.', 'X..', 'XXX'],
+  Z: ['XXX', '..X', '.X.', 'X..', 'XXX'],
 }
 
 export type StageView = {
@@ -279,6 +299,8 @@ export type StageView = {
   t?: number
   /** Ms into the animation of a chaos event that struck this round; absent when none plays. */
   chaosT?: number
+  /** Who is emoting, and how many ms in (emotes.ts). */
+  emotes?: Record<string, { emote: Emote; t: number }>
 }
 
 export function stageColumns(bodyColumns: number) {
@@ -894,6 +916,53 @@ function lensSplats(c: Canvas, k: number, now: number, seed: number) {
 // ─── the stage ───────────────────────────────────────────────────────────────
 
 /** Pixels, row-major, width × STAGE_PX_H, every one painted. */
+/** The emote's pixels, as rows: a word from the font or its own art. */
+function emoteRows(e: Emote): string[] {
+  const art = EMOTE_ART[e]
+  if (typeof art !== 'string') return art
+  return [0, 1, 2, 3, 4].map(y => [...art].map(ch => GLYPHS[ch]![y]).join('.'))
+}
+
+/** A speech bubble over the head centred at `cx`, kept on a stage `width` wide. */
+function emoteBubble(c: Canvas, e: Emote, cx: number, width: number) {
+  const rows = emoteRows(e)
+  const bw = rows[0]!.length + 4
+  const bx = Math.max(0, Math.min(width - bw, Math.round(cx - bw / 2)))
+  for (let y = 0; y < 7; y++) {
+    for (let x = 0; x < bw; x++) {
+      const edge = y === 0 || y === 6 || x === 0 || x === bw - 1
+      // Rounded corners.
+      if ((y === 0 || y === 6) && (x === 0 || x === bw - 1)) continue
+      put(c, bx + x, y, edge ? COLORS.bubbleEdge : COLORS.bubble)
+    }
+  }
+  const tail = Math.max(bx + 2, Math.min(bx + bw - 3, Math.round(cx)))
+  put(c, tail, 7, COLORS.bubbleEdge)
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch !== '.') put(c, bx + 2 + x, 1 + y, ch === 'R' ? COLORS.emoteRed : COLORS.emoteInk)
+    }),
+  )
+}
+
+/** How an emote moves any wizard: only what every look shares (a hop, a lean, the staff raised). */
+function emoteMotion(e: Emote, t: number, dir: number): { dx: number; dy: number; raise: boolean } {
+  switch (e) {
+    case 'rude':
+      return { dx: t > 150 ? dir : 0, dy: 0, raise: false }
+    case 'laugh':
+      return { dx: 0, dy: Math.floor(t / 110) % 2 ? -1 : 0, raise: false }
+    case 'gg':
+      return { dx: 0, dy: t < 250 ? -1 : 0, raise: true }
+    case 'taunt':
+      return { dx: 0, dy: t % 500 < 180 ? -1 : 0, raise: false }
+    case 'bored':
+      return { dx: t > 300 ? -dir : 0, dy: 0, raise: false }
+    case 'love':
+      return { dx: 0, dy: Math.floor(t / 400) % 2 ? -1 : 0, raise: false }
+  }
+}
+
 export function drawStage(duel: Duel, width: number, view: StageView): Uint32Array {
   const c: Canvas = { w: width, px: new Uint32Array(width * STAGE_PX_H), ox: 0, oy: 0 }
   const ids = Object.keys(duel.players)
@@ -1023,7 +1092,11 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
     let orb: number = p.picked ? COLORS.orbPicked : flicker ? mix(ownOrb, 0xffffff, 0.5) : ownOrb
     if (playing && t < CHARGE_END) orb = orbColor(last.picks[pid]!)
     const victorious = side === winnerSide && tt !== undefined && tt >= VICTORY_AT
-    const hop = victorious && Math.floor(clock / 350) % 2 === 0 ? -1 : 0
+    const em = view.emotes?.[pid]
+    const emoting = em && em.t >= 0 && em.t < EMOTE_MS ? em : undefined
+    // Between rounds only: a round's own animation keeps the wizards where it needs them.
+    const motion = emoting && !playing ? emoteMotion(emoting.emote, emoting.t, dirOf(side)) : { dx: 0, dy: 0, raise: false }
+    const hop = (victorious && Math.floor(clock / 350) % 2 === 0 ? -1 : 0) + motion.dy
     const tint = hitDone && t < PUSH_END + 300 && Math.floor(t / 66) % 2 === 0 ? COLORS.hit : undefined
     if (side === deadSide && fall > 0) {
       wizard(c, side, xs[side], { orb: ownOrb, fall, ...(look ? { look } : {}), ...(tint ? { tint } : {}) })
@@ -1042,13 +1115,13 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
         avatarSphere(c, centre, formed, view.now, seed, false)
         auraOutline(c, side, xs[side], top, COLORS.avatar.aura, look)
       }
-      wizard(c, side, xs[side], {
+      wizard(c, side, xs[side] + motion.dx, {
         orb: victorious ? COLORS.spark[0]! : orb,
         blink,
         dy: hop + up,
         ...(look ? { look } : {}),
         ...(glow ? { glow } : {}),
-        ...(victorious ? { victory: true } : {}),
+        ...(victorious || motion.raise ? { victory: true } : {}),
         ...(tint ? { tint } : {}),
       })
       if (glow) {
@@ -1072,6 +1145,11 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
       const bob = Math.sin(view.now / 300) > 0 ? 0 : 1
       if (pid === view.me && view.myPick) pickIcon(c, view.myPick, ix, 3 + bob)
       else rune(c, ix + 1, 3 + bob, view.now)
+      shake()
+    }
+    if (emoting) {
+      still()
+      emoteBubble(c, emoting.emote, body(side).x + motion.dx, width)
       shake()
     }
   }
