@@ -17,6 +17,7 @@ export const CARD_KEYS: { action: Action; key: string }[] = [
 export const CHAT_KEY = 'm'
 export const LEAVE_KEY = 'l'
 export const EMOTE_KEY = 'e'
+export const WIZARD_KEY = 'w'
 
 export type Command =
   | { kind: 'cast'; action: Action }
@@ -28,6 +29,7 @@ export type Command =
   | { kind: 'leave' }
   | { kind: 'restart' }
   | { kind: 'emotes' }
+  | { kind: 'wizard' }
   | { kind: 'emote'; emote: Emote }
 
 /**
@@ -46,6 +48,7 @@ export function shortcut(key: string, s: { rules: boolean; over: boolean; pages?
   if (k === LEAVE_KEY) return { kind: 'leave' }
   if (k === 'n' || (k === 'y' && s.restartAsked)) return { kind: 'restart' }
   if (k === 'b') return { kind: 'rules' }
+  if (k === WIZARD_KEY) return { kind: 'wizard' }
   if (k === EMOTE_KEY) return { kind: 'emotes' }
   if (s.rules) return /^[1-9]$/.test(k) && Number(k) <= (s.pages ?? 9) ? { kind: 'page', page: Number(k) - 1 } : null
   if (k === 'r') return s.over ? { kind: 'rematch' } : null

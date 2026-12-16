@@ -50,7 +50,7 @@ canvas { image-rendering: pixelated; display: block; }
 .figure { display: grid; justify-items: center; padding: 6px 2px; background: var(--bg); }
 .figure.on, .figure.on:hover { border-color: var(--gold); }
 .picks .label { color: var(--dim); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
-.swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.swatches { display: grid; grid-template-columns: repeat(8, 30px); gap: 6px; margin-bottom: 6px; }
 .swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px #2a3355; }
 .swatch:hover:not(:disabled) { border-color: var(--panel); box-shadow: 0 0 0 2px var(--dim); }
 .swatch.on { box-shadow: 0 0 0 3px var(--gold); }

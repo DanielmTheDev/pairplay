@@ -209,9 +209,13 @@ export const FIGURES: Figure[] = [
   { name: 'long hair and beard', hair: 0x6a3a22, skin: 0xd8a47a, rows: ['....H......', '...HH......', '...HHH.....', '..HHhHH....', '.HHHHHHH..O', '.LLSSSSL..T', '.LLSESEL..T', '.LLBSSBL..T', '.LLBBBBL..T', '.LRBBBBR..T', '.LRRBBRRRST', ...BODY.slice(1)] },
   { name: 'short hair, beret', hair: 0x2a1a10, skin: 0x8a5a3a, rows: ['...........', '...........', '...HHHHH...', '..HHHHHHh..', '...LLLLL..O', '..LLSSSS..T', '..LSESES..T', '...SSSS...T', '....SS....T', '..RRRRRR..T', ...BODY] },
 ]
-/** Coat colors, then head colors (hat, headscarf, turban, band). */
-export const COATS = [0x2b44b8, 0xc0304a, 0x3b8f33, 0x6a3ab0, 0xe8dcc0, 0x2a7a8a, 0x4a4a54, 0xe08a3a]
-export const HEADS = [0x3355dd, 0x7a1f3d, 0x2f6a2a, 0x4a2a7a, 0xf0e6c8, 0x1e1e24, 0xc9a040, 0x5cb8e8]
+/** The colours a wizard picks from, for the coat and the head (hat, headscarf, turban, band) alike. */
+export const LOOK_COLORS = [
+  0x2b44b8, 0xc0304a, 0x3b8f33, 0x6a3ab0, 0xe8dcc0, 0x2a7a8a, 0x4a4a54, 0xe08a3a,
+  0x5cb8e8, 0xe06aa8, 0xc9a040, 0x7a1f3d, 0x1c2a5a, 0x8fd03a, 0x7a4a2a, 0x1e1e24,
+]
+export const COATS = LOOK_COLORS
+export const HEADS = LOOK_COLORS
 
 /** The palette of a picked wizard, keyed like the sprites. */
 function lookPalette(look: Look): Record<string, number> {

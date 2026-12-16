@@ -70,8 +70,8 @@ export type Intent =
 
 /** How many wizards, coat colors and head colors there are to pick from (scene.ts draws them). */
 export const LOOK_FIGURES = 10
-export const LOOK_COATS = 8
-export const LOOK_HEADS = 8
+export const LOOK_COATS = 16
+export const LOOK_HEADS = 16
 
 const index = (raw: unknown, n: number) => typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < n
 

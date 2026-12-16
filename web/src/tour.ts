@@ -31,7 +31,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     title: 'That is you, apprentice',
     target: { kind: 'me' },
-    text: 'Your hearts float above your head, your mana crystals glow at your feet. Click your wizard any time to choose another look.',
+    text: 'Your hearts float above your head, your mana crystals glow at your feet. Click your wizard, or press w, any time to choose another look.',
   },
   {
     title: 'Your spellbook',

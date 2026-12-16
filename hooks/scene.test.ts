@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import type { Action, ChaosEvent, Duel, Player } from '../types'
-import { AVATAR_COOLDOWN, CHAOS_EVENTS, DRAIN_COOLDOWN, HEAL_COOLDOWN, SHIELD_COOLDOWN } from './game'
+import { AVATAR_COOLDOWN, CHAOS_EVENTS, DRAIN_COOLDOWN, HEAL_COOLDOWN, SHIELD_COOLDOWN, isLook } from './game'
 import {
   AVATAR_PRELUDE,
   CARD_COLS,
@@ -624,8 +624,15 @@ test('figures: all as big as the classic sprites, staff and orb in the same plac
     expect(f.rows[4]![10]).toBe('O')
     expect(f.rows[10]!.slice(9)).toBe('ST')
   }
-  expect(COATS.length).toBe(8)
-  expect(HEADS.length).toBe(8)
+  expect(COATS.length).toBe(16)
+  expect(HEADS.length).toBe(16)
+})
+
+test('looks: coat and head choose from the same colours, in the same order', async () => {
+  expect(HEADS).toEqual(COATS)
+  expect(new Set(COATS).size).toBe(COATS.length)
+  expect(isLook({ figure: 0, coat: COATS.length - 1, head: COATS.length - 1 })).toBe(true)
+  expect(isLook({ figure: 0, coat: COATS.length, head: 0 })).toBe(false)
 })
 
 test('look: the wizard wears the chosen coat and head colors, on their own side', async () => {

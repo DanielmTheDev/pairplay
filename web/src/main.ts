@@ -28,7 +28,7 @@ import {
   stageColumns,
 } from '../../hooks/scene'
 import { EMOTES, EMOTE_INFO, EMOTE_MS, type Emote } from '../../hooks/emotes'
-import { CARD_KEYS, CHAT_KEY, EMOTE_KEY, LEAVE_KEY, shortcut } from './keys'
+import { CARD_KEYS, CHAT_KEY, EMOTE_KEY, LEAVE_KEY, WIZARD_KEY, shortcut } from './keys'
 import { cooldownChips } from './chips'
 import { Link, type Snapshot } from './link'
 import { SEAT_HOLD_MS, claimSeat, heldBy, holdSeat, releaseSeat } from './seats'
@@ -264,7 +264,7 @@ function room() {
       <h1 id="title"></h1>
       <div class="row" id="hdr"><span class="emote-wrap"><button id="emote" title="emotes">😀 emote <span class="dim">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
         (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key">${i + 1}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
-      ).join('')}</div></span><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave <span class="dim">${LEAVE_KEY}</span></button></div>
+      ).join('')}</div></span><button id="wizard" title="choose your wizard">🧙 wizard <span class="dim">${WIZARD_KEY}</span></button><button id="rules">📖 rules <span class="dim">b</span></button><button id="restart">↻ restart <span class="dim">n</span></button><button id="leave">leave <span class="dim">${LEAVE_KEY}</span></button></div>
     </div>
     <div id="invite" class="invite dim"></div>
     <div id="peers" class="dim"></div>
@@ -283,6 +283,11 @@ function room() {
   picking = false
   emoting = false
   touring = null
+  document.getElementById('wizard')!.onclick = () => {
+    if (link?.duel.players[link.me]) openPicker()
+    else flash = 'only the two wizards choose a look'
+    dirty = true
+  }
   document.getElementById('emote')!.onclick = e => {
     e.stopPropagation()
     toggleEmotes()
@@ -768,6 +773,9 @@ document.addEventListener('keydown', e => {
       return leave()
     case 'emotes':
       return toggleEmotes()
+    case 'wizard':
+      if (link.duel.players[link.me]) openPicker()
+      return
     case 'emote':
       return void sendEmote(cmd.emote)
     case 'restart':

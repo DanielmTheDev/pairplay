@@ -47,3 +47,8 @@ test('e opens the emotes, a digit sends one, e or esc closes', () => {
   expect(shortcut('Escape', open)).toEqual({ kind: 'emotes' })
   expect(shortcut('Escape', base)).toBeNull()
 })
+
+test('w opens the wizard picker', () => {
+  expect(shortcut('w', base)).toEqual({ kind: 'wizard' })
+  expect(shortcut('W', { ...base, rules: true })).toEqual({ kind: 'wizard' })
+})

@@ -36,8 +36,8 @@ The duel also runs in a browser: https://pairplay-relay.dadamuck.workers.dev
 (`web/`, served by the relay worker). Host there and share the link, or join a
 room a terminal player hosts: browser and Claude Code players share rooms.
 
-In the browser: hosting copies the invite link. `m` or Enter chats, `l`
-leaves, `e` opens the emotes (1–8: 🖕 rude, 😂 laugh, 👏 good game, 😏 too
+In the browser: hosting copies the invite link. `m` or Enter chats, `w`
+chooses your wizard, `l` leaves, `e` opens the emotes (1–8: 🖕 rude, 😂 laugh, 👏 good game, 😏 too
 easy, 💤 bored, ❤️ respect, 👊 bring it on, 😢 sad). An emote puts a bubble over your wizard and moves
 them (a hop, a lean, the staff raised) on both screens; it changes nothing in
 the duel.
