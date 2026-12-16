@@ -17,7 +17,7 @@ export function cooldownChips(p: Player): string {
   return [
     ...(p.avatarRounds > 0 ? [chip('live', '✦', p.avatarRounds, ACTION_COLOR.avatar, `Avatar State: ${rounds(p.avatarRounds)} left`)] : []),
     ...cd(p.shieldCooldown, '🛡', 'shield'),
-    ...cd(p.drainCooldown, '🩸', 'drain'),
+    ...cd(p.drainCooldown, '🔮', 'drain'),
     ...cd(p.healCooldown, '✚', 'heal'),
     ...cd(p.avatarCooldown, '✦', 'avatar'),
   ].join('')
