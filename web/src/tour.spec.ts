@@ -33,8 +33,8 @@ test('a due tour stays due until it is done or skipped', () => {
   expect(tourDue(s)).toBe(true)
 })
 
-test('ten steps; the Avatar and chaos each have their own', () => {
-  expect(TOUR_STEPS).toHaveLength(10)
+test('eleven steps; the Avatar and chaos each have their own', () => {
+  expect(TOUR_STEPS).toHaveLength(11)
   const avatar = TOUR_STEPS.findIndex(s => /Avatar/.test(s.title))
   const chaos = TOUR_STEPS.findIndex(s => s.chaos)
   expect(avatar).toBeGreaterThan(-1)
@@ -59,4 +59,11 @@ test('every card step points at real cards', () => {
     if (s.target.kind !== 'cards' || !s.target.actions) continue
     for (const a of s.target.actions) expect(ACTIONS).toContain(a)
   }
+})
+
+test('emotes have their own step, before the farewell: the button, its key, a sample on your wizard', () => {
+  const i = TOUR_STEPS.findIndex(s => s.emote)
+  expect(i).toBe(TOUR_STEPS.length - 2)
+  expect(TOUR_STEPS[i]!.target).toEqual({ kind: 'emote' })
+  expect(TOUR_STEPS[i]!.text).toMatch(/\(e\)/)
 })

@@ -1,12 +1,12 @@
-// The first-time tour: ten steps through the room page, in the wizard world's words.
+// The first-time tour: eleven steps through the room page, in the wizard world's words.
 // Pure: what each step says and points at, and when the tour is due. The page
 // (main.ts) draws the spotlight and the dialog.
 
 import type { Action } from '../../types'
 import { AVATAR_HIT_COST, AVATAR_NEEDS, AVATAR_ROUNDS, CHAOS_FROM, COST, DRAIN_COOLDOWN, HEAL_AMOUNT, MAX_MANA, SHIELD_COOLDOWN, START_LIFE, START_MANA } from '../../hooks/game'
 
-/** What a step lights up: the stage, your own wizard, cards, the stage with a sample chaos banner, the header buttons. */
-export type Target = { kind: 'stage' } | { kind: 'me' } | { kind: 'cards'; actions?: Action[] } | { kind: 'chaos' } | { kind: 'header' }
+/** What a step lights up: the stage, your own wizard, cards, the stage with a sample chaos banner, the emote button with the stage, the header buttons. */
+export type Target = { kind: 'stage' } | { kind: 'me' } | { kind: 'cards'; actions?: Action[] } | { kind: 'chaos' } | { kind: 'emote' } | { kind: 'header' }
 
 export type TourStep = {
   title: string
@@ -16,6 +16,8 @@ export type TourStep = {
   wheel?: boolean
   /** Plays a sample chaos event on the stage, with its banner. */
   chaos?: boolean
+  /** Plays every emote in turn on your own wizard. */
+  emote?: boolean
 }
 
 const crystals = (n: number) => `${n} crystal${n === 1 ? '' : 's'}`
@@ -67,6 +69,12 @@ export const TOUR_STEPS: TourStep[] = [
     target: { kind: 'chaos' },
     chaos: true,
     text: `From round ${CHAOS_FROM} the world itself casts a spell now and then: a blizzard, a volcano, an earthquake. It strikes both wizards alike and never deals damage. The banner under the stage says what it does.`,
+  },
+  {
+    title: 'Words without words',
+    target: { kind: 'emote' },
+    emote: true,
+    text: 'A duel is also a conversation. Open the emotes (e) and pick one (1–6): your wizard taunts, laughs, salutes or sulks, and a bubble says it for them. Your rival sees it at once; it changes nothing in the duel.',
   },
   {
     title: 'Your grimoire',

@@ -27,7 +27,7 @@ import {
   lookColor,
   stageColumns,
 } from '../../hooks/scene'
-import { EMOTES, EMOTE_INFO, type Emote } from '../../hooks/emotes'
+import { EMOTES, EMOTE_INFO, EMOTE_MS, type Emote } from '../../hooks/emotes'
 import { CARD_KEYS, CHAT_KEY, EMOTE_KEY, LEAVE_KEY, shortcut } from './keys'
 import { cooldownChips } from './chips'
 import { Link, type Snapshot } from './link'
@@ -332,6 +332,10 @@ function tourTarget(step: TourStep): Box | null {
   const t = step.target
   if (t.kind === 'stage' || !stage) return stage
   if (t.kind === 'header') return boxOf(document.getElementById('hdr'))
+  if (t.kind === 'emote') {
+    const button = boxOf(document.getElementById('emote'))
+    return button ? union(stage, button) : stage
+  }
   if (t.kind === 'chaos') {
     const banner = boxOf(document.getElementById('banner'))
     return banner && banner.h > 0 ? union(stage, banner) : stage
@@ -683,6 +687,11 @@ function frame() {
     // A blizzard on a copy of the duel, looping, for the tour's wild-magic step.
     const shown = { ...g, chaos: { event: 'blizzard' as const, round: g.round, until: g.round, before: {} } }
     blit(stage, drawStage(shown, STAGE_COLS, { now, chaosT: (now - touring!.t0) % CHAOS_MS }), STAGE_COLS)
+  } else if (stage && touring && TOUR_STEPS[touring.step]?.emote && g.players[link.me]) {
+    // Every emote in turn on my own wizard, for the tour's emote step.
+    const since = now - touring.t0
+    const emote = EMOTES[Math.floor(since / EMOTE_MS) % EMOTES.length]!
+    blit(stage, drawStage(g, STAGE_COLS, { ...view, emotes: { [link.me]: { emote, t: since % EMOTE_MS } } }), STAGE_COLS)
   } else if (stage) blit(stage, drawStage(g, STAGE_COLS, view), STAGE_COLS)
   const you = g.players[link.me]
   document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards[data-row]').forEach(c => {
