@@ -207,9 +207,12 @@ function fresh(name: string, look?: Look): Player {
   }
 }
 
-/** Host side: seats a player; null when already seated or both seats are taken. */
+/** Host side: seats a player, or renames one back under a new name; null when nothing changes or both seats are taken. */
 export function seat(duel: Duel, id: string, name: string): Duel | null {
-  if (duel.players[id] || Object.keys(duel.players).length >= 2) return null
+  const was = duel.players[id]
+  // Back under another name: the same seat, renamed.
+  if (was) return was.name === name ? null : { ...duel, seq: duel.seq + 1, players: { ...duel.players, [id]: { ...was, name } } }
+  if (Object.keys(duel.players).length >= 2) return null
   return { ...duel, seq: duel.seq + 1, players: { ...duel.players, [id]: fresh(name) } }
 }
 

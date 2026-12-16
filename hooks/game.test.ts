@@ -71,6 +71,14 @@ test('seat: two players with 3 life and 1 mana, a third is refused, reseat is a 
   expect(seat(s.duel, 'g', 'caren')).toBe(null)
 })
 
+test('seat: back under a new name, the seat is renamed and keeps its life and mana', async () => {
+  const s = round(seated(), 'charge', 'charge')
+  const again = seat(s.duel, 'g', 'carl')!
+  expect(again.players.g).toEqual({ ...s.duel.players.g, name: 'carl' })
+  expect(again.players.h).toEqual(s.duel.players.h)
+  expect(again.seq).toBe(s.duel.seq + 1)
+})
+
 test('legal: mana, charge cap, shield cooldown, drain cooldown, heal at full life', async () => {
   const p = start().duel.players.h!
   expect(legal(p, 'charge')).toBe(true)
