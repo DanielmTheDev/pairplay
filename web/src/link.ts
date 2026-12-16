@@ -105,6 +105,11 @@ export class Link {
     return !!this.room && !this.duel.players[this.me] && Object.keys(this.duel.players).length >= 2
   }
 
+  /** Seated in a duel nobody has won yet: leaving now gives it up. */
+  get inDuel() {
+    return !!this.room && !!this.duel.players[this.me] && Object.keys(this.duel.players).length >= 2 && this.duel.winner === undefined
+  }
+
   livePeers() {
     return livePeers(this.peers, this.d.clock.now())
   }

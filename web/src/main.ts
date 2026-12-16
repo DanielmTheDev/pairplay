@@ -410,9 +410,7 @@ function renderTour() {
 }
 
 function leave() {
-  const g = link?.duel
-  const midDuel = g && !link?.spectating && Object.keys(g.players).length >= 2 && g.round > 1 && g.winner === undefined
-  if (midDuel && !confirm('Leave the duel?')) return
+  if (link?.inDuel && !confirm('Leave the duel? It is not over yet.')) return
   link?.leave()
   link = undefined
   sessionStorage.removeItem(SESSION_KEY)
