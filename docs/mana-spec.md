@@ -18,7 +18,7 @@ Design goal: **no dominant strategy**. Every action is beaten by some other acti
 | Shield | 0 | Blocks all damage and mana theft this round | Illegal if you shielded last round |
 | Fire / Water / Nature (basic) | 1 | 1 damage to the opponent if it lands | — |
 | Empowered Fire / Water / Nature | 2 | 2 damage if it lands. Wins a same-element clash against a basic spell, for 1 damage | — |
-| Drain | 1 | No element. If it lands: 1 damage, and 1 mana moves from the opponent to you | 2-round cooldown |
+| Drain | 1 | No element. If it lands: 1 damage, and 1 mana moves from the opponent to you | 3-round cooldown |
 | Heal | 2 | +1 life (max 3). Fizzles if you are hit this round | Illegal at 3 life |
 
 Costs are paid when the round resolves, whatever the outcome (blocked, tied or fizzled).
@@ -63,7 +63,7 @@ The mana cap can't be exceeded: charging at 3 is illegal, and a drainer has at m
 ## Timers
 
 - **Shield lock**: if you shield in round *n*, you can't shield in round *n+1*.
-- **Drain cooldown**: if you cast Drain in round *n*, you can't cast it in rounds *n+1* and *n+2*. It's available again in *n+3*. The cooldown starts whether the Drain landed, was blocked or tied.
+- **Drain cooldown**: if you cast Drain in round *n*, you can't cast it in rounds *n+1* to *n+3*. It's available again in *n+4*. The cooldown starts whether the Drain landed, was blocked or tied.
 
 ## Legality and visibility
 
@@ -76,7 +76,7 @@ The mana cap can't be exceeded: charging at 3 is illegal, and a drainer has at m
 
 1. **Empowered vs basic.** With 2+ mana, empowered spells are never worse than basic ones in a clash. Is basic still worth casting just because it's cheaper?
 2. **Charging risk.** Getting hit for 2 by an empowered spell while charging may be too punishing at 3 life. Do players stop charging?
-3. **Drain strength.** It's a 1-mana hit plus a mana swing against charging. Is the 2-round cooldown enough to keep it from being picked every time it's available?
+3. **Drain strength.** It's a 1-mana hit plus a mana swing against charging. Is the 3-round cooldown enough to keep it from being picked every time it's available?
 4. **Heal stalling.** Shield, charge, charge, heal... does the game drag on? Count rounds per game.
 5. **Forced picks.** At 3 mana with shield locked, a player can only cast or heal. Does that make them too easy to read?
 6. **Opening.** Round 1: both players have 1 mana and no locks. Is there an obviously best first move?

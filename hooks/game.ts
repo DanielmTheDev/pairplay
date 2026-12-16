@@ -9,8 +9,8 @@ export const ACTIONS: Action[] = ['pass', 'charge', 'shield', 'drain', 'heal', .
 export const START_LIFE = 3
 export const START_MANA = 1
 export const MAX_MANA = 3
-export const SHIELD_COOLDOWN = 2
-export const DRAIN_COOLDOWN = 2
+export const SHIELD_COOLDOWN = 3
+export const DRAIN_COOLDOWN = 3
 export const HEAL_COOLDOWN = 7
 export const HEAL_AMOUNT = 2
 /** The Avatar State: entered at full mana, for its cost; holds this many rounds, then cools down as long. */

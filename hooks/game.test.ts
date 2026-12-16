@@ -179,25 +179,31 @@ test('drain blocked by a shield steals nothing', async () => {
   expect(s.duel.last).toMatchObject({ loser: null, stole: false })
 })
 
-test('shield cooldown: shield in round 1, out in rounds 2 and 3, back in round 4', async () => {
+test('shield cooldown: shield in round 1, out in rounds 2 to 4, back in round 5', async () => {
   let s = round(start(), 'shield', 'charge')
-  expect(s.duel.players.h?.shieldCooldown).toBe(2)
+  expect(s.duel.players.h?.shieldCooldown).toBe(3)
   expect(s.duel.players.g?.shieldCooldown).toBe(0)
   expect(act(s, 'h', 'shield')).toBe(null)
   s = round(s, 'charge', 'shield')
+  expect(s.duel.players.h?.shieldCooldown).toBe(2)
+  expect(act(s, 'h', 'shield')).toBe(null)
+  s = round(s, 'pass', 'pass')
   expect(s.duel.players.h?.shieldCooldown).toBe(1)
   expect(act(s, 'h', 'shield')).toBe(null)
-  s = round(s, 'charge', 'charge')
-  expect(s.duel.round).toBe(4)
+  s = round(s, 'pass', 'pass')
+  expect(s.duel.round).toBe(5)
   expect(s.duel.players.h?.shieldCooldown).toBe(0)
   expect(act(s, 'h', 'shield')).not.toBe(null)
 })
 
-test('drain cooldown: out for two rounds whatever happened, back in the third', async () => {
+test('drain cooldown: out for three rounds whatever happened, back in the fourth', async () => {
   let s = round(withPlayers({ mana: 2 }), 'drain', 'shield')
-  expect(s.duel.players.h?.drainCooldown).toBe(2)
+  expect(s.duel.players.h?.drainCooldown).toBe(3)
   expect(act(s, 'h', 'drain')).toBe(null)
   s = round(s, 'charge', 'charge')
+  expect(s.duel.players.h?.drainCooldown).toBe(2)
+  expect(act(s, 'h', 'drain')).toBe(null)
+  s = round(s, 'pass', 'pass')
   expect(s.duel.players.h?.drainCooldown).toBe(1)
   expect(act(s, 'h', 'drain')).toBe(null)
   s = round(s, 'shield', 'fire')

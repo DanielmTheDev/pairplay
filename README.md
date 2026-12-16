@@ -55,10 +55,10 @@ secret (changeable until the other has picked):
 | --- | --- | --- | --- |
 | pass (basic) | 0 | nothing, takes any hit: for when no other move is left | p |
 | charge (basic) | 0 | +1 mana (not at 3) | c |
-| shield (basic) | 0 | blocks all damage and theft; 2-round cooldown (round 1 → back in round 4) | s |
+| shield (basic) | 0 | blocks all damage and theft; 3-round cooldown (round 1 → back in round 5) | s |
 | heal (basic) | 1 | +2 life (max 3), fizzles if hit; 7-round cooldown | h |
 | fire / water / nature | 1 | 1 damage; water > fire > nature > water | 1-3 |
-| drain | 1 | 1 damage + steals 1 mana; loses to any element; 2-round cooldown | d |
+| drain | 1 | 1 damage + steals 1 mana; loses to any element; 3-round cooldown | d |
 | avatar | 1 | needs a full 3 mana. The Avatar State, for the next 5 rounds: every element costs 2 and hits for 1 more (at 1 mana it is cast plain, for 1), charge gives 2. Entering it takes any hit, like a pass. Then 3 rounds cooldown | a |
 
 **Chaos.** From round 3 on, the world strikes now and then (a 1 in 4 chance a

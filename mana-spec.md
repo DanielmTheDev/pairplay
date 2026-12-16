@@ -20,9 +20,9 @@ Design goal: **no dominant strategy**. Every action is beaten by some other acti
 |---|---|---|---|
 | Pass | 0 | Nothing; takes any hit. So nobody is ever stuck with no legal action | — |
 | Charge | 0 | +1 mana | Illegal at 3 mana |
-| Shield | 0 | Blocks all damage and mana theft this round | 2-round cooldown |
+| Shield | 0 | Blocks all damage and mana theft this round | 3-round cooldown |
 | Fire / Water / Nature | 1 | 1 damage to the opponent if it lands. In the Avatar State: costs 2, deals 2; at 1 mana cast plain (1, 1) | — |
-| Drain | 1 | No element. If it lands: 1 damage, and 1 mana moves from the opponent to you (the drainer is capped at 3) | 2-round cooldown |
+| Drain | 1 | No element. If it lands: 1 damage, and 1 mana moves from the opponent to you (the drainer is capped at 3) | 3-round cooldown |
 | Heal | 1 | +2 life (max 3). Fizzles if you are hit this round | Illegal at 3 life. 7-round cooldown |
 | Avatar State | 1 | No attack: takes any hit that round, like Pass. For the next 5 rounds, every element the avatar casts deals 1 more, and Charge gives +2 (capped at 3) | Needs 3 mana. Not while it holds; then a 3-round cooldown |
 
@@ -65,8 +65,8 @@ The mana cap can't be exceeded: charging at 3 is illegal, and a drainer has at m
 
 ## Timers
 
-- **Shield cooldown**: if you shield in round *n*, you can't shield in rounds *n+1* and *n+2*. It's available again in *n+3* (round 1 → round 4).
-- **Drain cooldown**: if you cast Drain in round *n*, you can't cast it in rounds *n+1* and *n+2*. It's available again in *n+3*. The cooldown starts whether the Drain landed, was blocked or tied.
+- **Shield cooldown**: if you shield in round *n*, you can't shield in rounds *n+1* to *n+3*. It's available again in *n+4* (round 1 → round 5).
+- **Drain cooldown**: if you cast Drain in round *n*, you can't cast it in rounds *n+1* to *n+3*. It's available again in *n+4*. The cooldown starts whether the Drain landed, was blocked or tied.
 - **Heal cooldown**: used in round *n* (landed or fizzled), back in *n+8*.
 - **Avatar State**: entered in round *n*, it holds in rounds *n+1* to *n+5*, cools down in *n+6* to *n+8*, and can be entered again in *n+9*. A Time Rift ends the cooldown, never the Avatar State itself.
 
@@ -102,7 +102,7 @@ Fair for both players, never a hit, never deciding a game on their own.
 
 1. **Avatar State timing.** It costs a turn of no attack at full mana. Do the 3 boosted rounds pay that back, or does the opponent just shield through them?
 2. **Charging risk.** Getting hit for 2 by an avatar's element while charging may be too punishing at 3 life. Do players stop charging?
-3. **Drain strength.** It's a 1-mana hit plus a mana swing against charging. Is the 2-round cooldown enough to keep it from being picked every time it's available?
+3. **Drain strength.** It's a 1-mana hit plus a mana swing against charging. Is the 3-round cooldown enough to keep it from being picked every time it's available?
 4. **Heal stalling.** Shield, charge, charge, heal... does the game drag on? Count rounds per game.
 5. **Forced picks.** At 3 mana with Shield on cooldown, a player can only cast or heal. Does that make them too easy to read?
 6. **Opening.** Round 1: both players have 1 mana and no locks. Is there an obviously best first move?
