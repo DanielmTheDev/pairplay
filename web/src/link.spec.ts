@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { Envelope } from '../../hooks/protocol'
-import { Link, type Clock, type Deps } from './link'
+import { Link, refused, type Clock, type Deps } from './link'
 
 /** Timers that only fire when the test moves time on. */
 function fakeClock(): Clock & { advance(ms: number): void } {
@@ -378,4 +378,9 @@ test('a guest reloading keeps their seat, not a watcher', async () => {
   expect(again.spectating).toBe(false)
   expect(again.duel.players.g).toBeDefined()
   expect(await again.act({ kind: 'act', action: 'charge' })).toBe('charge sent to host')
+})
+
+test('refused: a cast that went through says nothing, a refusal is worth a word', () => {
+  for (const ok of ['charge', 'charge sent to host', 'restart sent to host', 'rematch']) expect(refused(ok)).toBe(false)
+  for (const no of ['heal: on cooldown', 'room full: you are watching', 'Not in a room.', 'fire: not allowed now']) expect(refused(no)).toBe(true)
 })

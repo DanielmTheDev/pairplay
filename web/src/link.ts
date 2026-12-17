@@ -517,3 +517,8 @@ function withoutChaos({ chaos: _gone, ...d }: Duel): Duel {
 function describe(intent: Intent) {
   return intent.kind === 'act' ? intent.action : intent.kind
 }
+
+/** Whether what `act` answered is a refusal (worth telling the player) rather than a cast that went through. */
+export function refused(answer: string) {
+  return answer.includes(':') || answer.endsWith('.')
+}

@@ -42,10 +42,11 @@ canvas { image-rendering: pixelated; display: block; }
 .keys { display: flex; }
 .keys span { text-align: center; color: var(--dim); font-size: .8rem; }
 .players { margin: 6px 0; display: flex; justify-content: space-between; gap: 12px; }
-.players > div { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 50%; }
-.players .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.players > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; min-width: 0; flex: 0 1 50%; }
+.players .pname { overflow-wrap: anywhere; min-width: 0; }
 .players .you, .players .chips { flex: none; }
-.players .right { margin-left: auto; justify-content: flex-end; text-align: right; }
+/* Mirrored: the name hugs the right edge, the rest to its left, wrapping under it. */
+.players .right { margin-left: auto; flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
 .ask { border: 1px dashed var(--gold); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
 .overlay[hidden] { display: none; }
 .overlay { position: fixed; inset: 0; background: rgba(6, 8, 18, .86); display: grid; place-items: center; padding: 16px; z-index: 5; }
@@ -79,7 +80,9 @@ canvas { image-rendering: pixelated; display: block; }
 .chip.live { box-shadow: 0 0 6px var(--c); animation: chip-pulse 1.4s ease-in-out infinite; }
 @keyframes chip-pulse { 50% { box-shadow: 0 0 1px var(--c); } }
 @media (prefers-reduced-motion: reduce) { .chip.live { animation: none; } }
-.banner { border: 1px solid; border-radius: 8px; padding: 4px 10px; margin: 6px 0; }
+/* A slot always kept for the chaos banner, as tall as the longest one, so nothing below it moves when one strikes. */
+#banner { height: calc(2 * 1.3em + 14px); display: flex; align-items: center; margin: 2px 0 6px; line-height: 1.3; }
+.banner { flex: 1; border: 1px solid; border-radius: 8px; padding: 4px 10px; margin: 0; }
 .log { margin-top: 10px; font-size: .9rem; max-height: 12em; overflow-y: auto; }
 /* The first-time tour: a spotlight on the page, a dialog beside it. */
 #tour .spot { position: fixed; z-index: 10; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(5, 7, 16, .8); outline: 2px solid var(--gold); pointer-events: none; transition: all .25s ease; }
@@ -200,12 +203,16 @@ canvas { image-rendering: pixelated; display: block; }
 /* The rulebook: a panel like the picker's, tabs on top, a tile per rule. */
 .book { margin-top: 6px; background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 10px; display: grid; gap: 10px; animation: emotes-in .12s ease-out; }
 .book-top { display: flex; gap: 6px; align-items: stretch; }
-.book-tabs { flex: 1; display: flex; gap: 2px; background: var(--bg); padding: 3px; border-radius: 9px; min-width: 0; }
-.book-tabs button { flex: 1; min-width: 0; border: 0; background: transparent; border-radius: 7px; padding: 6px 4px; color: var(--dim); font-size: .85rem; white-space: nowrap; }
+.book-tabs { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--bg); padding: 3px; border-radius: 9px; min-width: 0; }
+.book-tabs button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; border: 0; background: transparent; border-radius: 7px; padding: 6px 4px; color: var(--dim); font-size: .85rem; white-space: nowrap; }
 .book-tabs button:hover { color: var(--text); }
 .book-tabs button.on { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1px var(--gold); }
 .book-tabs .ico { font-size: .95rem; }
 .book-close { flex: none; padding: 4px 12px; background: var(--bg); color: var(--dim); }
+/* Every page in one grid cell: the box is as tall as the tallest, and switching moves nothing. */
+.book-pages { display: grid; }
+.book-page { grid-area: 1 / 1; display: grid; gap: 10px; align-content: start; visibility: hidden; }
+.book-page.on { visibility: visible; }
 .book-intro { margin: 0; text-align: center; color: var(--dim); font-size: .85rem; }
 .book-wheel { width: 26%; max-width: 150px; justify-self: center; image-rendering: pixelated; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -228,7 +235,9 @@ canvas { image-rendering: pixelated; display: block; }
   .tile { padding: 4px 8px 4px 6px; }
   .tile p { margin-top: 0; }
   .book { padding: 8px; gap: 8px; }
-  .book-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .68rem; padding: 5px 2px; }
+  .book-tabs button { flex-direction: column; gap: 2px; font-size: .68rem; padding: 5px 2px; }
+  .book-tabs .ico { height: 1.3rem; display: grid; place-items: center; }
+  .book-page { gap: 8px; }
   .book-tabs .ico { font-size: 1.05rem; }
   .book-wheel { width: 30%; }
 }
@@ -236,7 +245,6 @@ canvas { image-rendering: pixelated; display: block; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .book-tabs button { font-size: .72rem; }
 }
-#flash { font-size: .8rem; margin: 4px 0; min-height: 1.2em; }
 /* Phones: the buttons are a bar along the bottom, under the thumb; the emote menu opens at the top. */
 @media (max-width: 560px), (orientation: landscape) and (max-height: 520px) {
   main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
@@ -275,9 +283,8 @@ canvas { image-rendering: pixelated; display: block; }
   body.log-open .logbox-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #2a3355; }
   body.log-open .logbox-head button { min-height: 40px; padding: 4px 14px; }
   body.log-open .log { flex: 1; max-height: none; font-size: .85rem; margin-top: 6px; }
-  /* Room kept for a chaos banner, so the cards never jump when one strikes. */
-  #banner { min-height: 3.4em; font-size: .78rem; }
-  #banner .banner { margin: 4px 0; padding: 3px 8px; }
+  #banner { font-size: .78rem; height: calc(3 * 1.3em + 14px); }
+  #banner .banner { padding: 3px 8px; }
   /* Everything that opens comes up from the bar: the emotes, the restart question, the wizard picker, the toast. */
   .emotes { top: auto; bottom: calc(68px + env(safe-area-inset-bottom)); grid-template-columns: repeat(5, minmax(0, 1fr)); animation: sheet-up .15s ease-out; }
   .emotes button { padding: 6px 2px 4px; }
@@ -296,7 +303,6 @@ canvas { image-rendering: pixelated; display: block; }
   .emotes { bottom: calc(54px + env(safe-area-inset-bottom)); left: auto; width: min(520px, calc(100vw - 16px)); }
   #ask:not(:empty) { bottom: calc(54px + env(safe-area-inset-bottom)); }
   .toast { bottom: calc(60px + env(safe-area-inset-bottom)); }
-  #banner { min-height: 2.6em; }
 }
 @keyframes sheet-up { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .logbox, .emotes, #ask .ask, .overlay .sheet { animation: none !important; } }

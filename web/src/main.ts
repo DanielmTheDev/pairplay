@@ -4,7 +4,7 @@
 import type { Action, Conn, Look } from '../../types'
 import { CHAOS_INFO, chaosNow, isLook, legal, type Intent } from '../../hooks/game'
 import { normalizeRoomCode, publishUrl } from '../../hooks/protocol'
-import { CHAOS_LOOK, RULE_BOOK, type BookItem, type BookPage } from '../../hooks/rules'
+import { CHAOS_LOOK, RULE_BOOK, type BookItem } from '../../hooks/rules'
 import {
   CARD_COLS,
   COATS,
@@ -30,7 +30,7 @@ import {
 import { EMOTES, EMOTE_INFO, EMOTE_MS, type Emote } from '../../hooks/emotes'
 import { CARD_KEYS, EMOTE_KEY, LEAVE_KEY, WIZARD_KEY, shortcut } from './keys'
 import { cooldownChips } from './chips'
-import { Link, type Snapshot } from './link'
+import { Link, refused, type Snapshot } from './link'
 import { SEAT_HOLD_MS, claimSeat, heldBy, holdSeat, releaseSeat } from './seats'
 import { entryHtml, esc } from './log'
 import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
@@ -108,7 +108,6 @@ addEventListener('pagehide', () => {
 })
 
 let link: Link | undefined
-let flash = ''
 let rulesPage: number | null = null
 let hover: { row: number; i: number } | null = null
 let dirty = true
@@ -286,14 +285,13 @@ function room() {
     <div class="duel">
     <div class="arena">
     <canvas id="stage"></canvas>
-    <div id="banner"></div>
     <div id="players" class="players"></div>
+    <div id="banner"></div>
     </div>
     <div class="side">
     <div id="ask"></div>
     <div id="play"></div>
     <div id="book"></div>
-    <div id="flash" class="dim"></div>
     <div id="logbox" class="logbox" role="dialog" aria-label="log"><div class="logbox-head"><b>📜 log</b><button id="log-close" aria-label="close the log">✕</button></div><div id="log" class="log"></div></div>
     </div>
     </div>
@@ -304,7 +302,7 @@ function room() {
   touring = null
   document.getElementById('wizard')!.onclick = () => {
     if (link?.duel.players[link.me]) openPicker()
-    else flash = 'only the two wizards choose a look'
+    else toast('only the two wizards choose a look')
     dirty = true
   }
   document.getElementById('logbtn')!.onclick = () => toggleLog(true)
@@ -483,7 +481,7 @@ function toggleEmotes(open = !emoting) {
 async function sendEmote(e: Emote) {
   toggleEmotes(false)
   if (!link) return
-  if (!(await link.emote(e))) flash = 'only the two wizards emote'
+  if (!(await link.emote(e))) toast('only the two wizards emote')
   dirty = true
 }
 
@@ -503,7 +501,9 @@ async function cast(action: Action | 'rematch') {
 
 async function ask(intent: Intent) {
   if (!link) return
-  flash = await link.act(intent)
+  // No line for a cast that went through: the card shows it. A refusal pops up briefly.
+  const answer = await link.act(intent)
+  if (refused(answer)) toast(answer)
   dirty = true
 }
 
@@ -601,11 +601,13 @@ function bookChips(i: BookItem) {
   ].join('')
 }
 
-/** The rulebook in place of the cards: tabs, a line, then a tile per rule. */
-function bookHtml(page: BookPage) {
+/**
+ * The rulebook in place of the cards: tabs, then every page stacked in one spot, only the chosen one shown.
+ * Built once: a tab only switches which page shows, so the box never rebuilds, flickers or changes height.
+ */
+function bookHtml() {
   const tabs = RULE_BOOK.map(
-    (p, i) =>
-      `<button role="tab" data-page="${i}" aria-selected="${p === page}" class="${p === page ? 'on' : ''}"><span class="ico">${p.icon}</span> ${esc(p.title)}<span class="dim kbd"> ${i + 1}</span></button>`,
+    (p, i) => `<button role="tab" data-page="${i}" aria-selected="false"><span class="ico">${p.icon}</span><span class="tab-name">${esc(p.title)}</span><span class="dim kbd">${i + 1}</span></button>`,
   ).join('')
   const tile = (i: BookItem) => `
     <div class="tile" style="--c:${i.color}">
@@ -614,9 +616,13 @@ function bookHtml(page: BookPage) {
     </div>`
   return `<div class="book">
     <div class="book-top"><div class="book-tabs" role="tablist">${tabs}</div><button id="book-close" class="book-close" title="close the rulebook" aria-label="close the rulebook">✕</button></div>
-    ${page.intro ? `<p class="book-intro">${esc(page.intro)}</p>` : ''}
-    ${page.art === 'wheel' ? '<canvas id="wheel" class="book-wheel"></canvas>' : ''}
-    <div class="tiles">${page.items.map(tile).join('')}</div>
+    <div class="book-pages">${RULE_BOOK.map(
+      (page, n) => `<div class="book-page" data-of="${n}" role="tabpanel">
+      ${page.intro ? `<p class="book-intro">${esc(page.intro)}</p>` : ''}
+      ${page.art === 'wheel' ? '<canvas id="wheel" class="book-wheel"></canvas>' : ''}
+      <div class="tiles">${page.items.map(tile).join('')}</div>
+    </div>`,
+    ).join('')}</div>
     <div class="book-foot"><button id="replay">✦ replay the tour</button></div>
   </div>`
 }
@@ -643,10 +649,10 @@ function renderText(playing: boolean) {
         const left = id === ids[0]
         const color = lookColor(p.look) ?? (left ? 'var(--host)' : 'var(--guest)')
         const state = playing || g.winner ? '' : p.picked ? '✦' : '…'
-        // Mana shows under the wizard already; a long name is cut short, never wrapped.
+        // Mana shows under the wizard already; a long name wraps, always shown whole.
         const name = `<b class="pname" style="color:${color}" title="${esc(p.name)}">${esc(p.name)}</b>${id === l.me ? ' <span class="dim you">(you)</span>' : ''}`
         const rest = `<span class="dim">${state}</span><span class="chips">${cooldownChips(p)}</span>`
-        return `<div class="${left ? 'left' : 'right'}">${left ? `${name} ${rest}` : `${rest} ${name}`}</div>`
+        return `<div class="${left ? 'left' : 'right'}">${name} ${rest}</div>`
       })
       .join(''),
   )
@@ -669,16 +675,22 @@ function renderText(playing: boolean) {
   on('ask-yes', () => void ask({ kind: 'restart' }))
   on('ask-no', () => void ask({ kind: 'decline' }))
   // The cards, or the rematch, or the rulebook in their place.
-  const book = rulesPage === null ? null : (RULE_BOOK[rulesPage] ?? RULE_BOOK[0]!)
+  const book = rulesPage === null ? null : RULE_BOOK[rulesPage] ? rulesPage : 0
   const you = g.players[l.me]
-  if (book) {
+  if (book !== null) {
     set('play', '')
-    set('book', bookHtml(book))
-    document.querySelectorAll<HTMLButtonElement>('#book [data-page]').forEach(b => (b.onclick = () => ((rulesPage = Number(b.dataset.page)), (dirty = true))))
+    set('book', bookHtml())
+    document.querySelectorAll<HTMLButtonElement>('#book [data-page]').forEach(b => {
+      const on = Number(b.dataset.page) === book
+      b.classList.toggle('on', on)
+      b.setAttribute('aria-selected', String(on))
+      b.onclick = () => ((rulesPage = Number(b.dataset.page)), (dirty = true))
+    })
+    document.querySelectorAll<HTMLElement>('#book .book-page').forEach(p => p.classList.toggle('on', Number(p.dataset.of) === book))
     on('replay', startTour)
     on('book-close', toggleRules)
     const wheel = document.getElementById('wheel') as HTMLCanvasElement | null
-    if (wheel) blit(wheel, drawWheel(), 23)
+    if (wheel && !wheel.width) blit(wheel, drawWheel(), 23)
   } else if (l.spectating) {
     set('book', '')
     const names = Object.values(g.players).map(p => esc(p.name)).join(' vs ')
@@ -713,7 +725,6 @@ function renderText(playing: boolean) {
       })
     }
   }
-  set('flash', esc(flash))
   set(
     'log',
     l.log
