@@ -239,3 +239,27 @@ canvas { image-rendering: pixelated; display: block; }
 }
 #peers { margin-top: 6px; }
 #flash { font-size: .8rem; margin: 4px 0; min-height: 1.2em; }
+/* Phones: the buttons are a bar along the bottom, under the thumb; the emote menu opens at the top. */
+@media (max-width: 560px), (orientation: landscape) and (max-height: 520px) {
+  main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #hdr {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; margin: 0; gap: 6px;
+    padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    /* Solid, no backdrop blur: a filter would trap the fixed emote menu inside the bar. */
+    background: var(--bg); border-top: 1px solid #2a3355; box-shadow: 0 -6px 16px rgba(0, 0, 0, .45);
+  }
+  #hdr button { padding: 6px 0; min-height: 44px; font-size: 1.2rem; line-height: 1; }
+  #hdr .lbl, #hdr .kbd { display: none; }
+  #hdr .emote-wrap { position: static; }
+  .emotes {
+    position: fixed; bottom: auto; top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 7;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  #hdr { padding-top: 5px; padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  #hdr button { min-height: 36px; font-size: 1.05rem; }
+  .emotes { left: auto; width: min(460px, calc(100vw - 16px)); }
+}
