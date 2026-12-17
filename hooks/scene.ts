@@ -217,11 +217,14 @@ export const LOOK_COLORS = [
 export const COATS = LOOK_COLORS
 export const HEADS = LOOK_COLORS
 
+/** The head is always worn a shade darker than its colour: one colour for coat and head still shows two tones. */
+export const headShade = (c: number) => mix(c, 0x000000, 0.2)
+
 /** The palette of a picked wizard, keyed like the sprites. */
 function lookPalette(look: Look): Record<string, number> {
   const f = FIGURES[look.figure] ?? FIGURES[0]!
   const coat = COATS[look.coat] ?? COATS[0]!
-  const head = HEADS[look.head] ?? HEADS[0]!
+  const head = headShade(HEADS[look.head] ?? HEADS[0]!)
   return {
     R: coat,
     r: mix(coat, 0x000000, 0.35),

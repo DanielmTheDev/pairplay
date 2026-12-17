@@ -24,6 +24,7 @@ import {
   FIGURES,
   COATS,
   HEADS,
+  headShade,
   lookColor,
   drawPortrait,
   PORTRAIT_W,
@@ -640,7 +641,7 @@ test('look: the wizard wears the chosen coat and head colors, on their own side'
   const d = duel({ players: { h: P('dani', { look }), g: P('caren') } })
   const px = drawStage(d, W, view())
   expect(has(px, COATS[2]!, LEFT)).toBe(true)
-  expect(has(px, HEADS[6]!, LEFT)).toBe(true)
+  expect(has(px, headShade(HEADS[6]!), LEFT)).toBe(true)
   expect(has(px, COLORS.host.R, LEFT)).toBe(false)
   // No look: the classic guest, untouched.
   expect(has(px, COLORS.guest.R, RIGHT)).toBe(true)
@@ -685,7 +686,7 @@ test('portrait: one wizard for the picker, in their coat and head colors', async
   expect(px.length).toBe(PORTRAIT_W * PORTRAIT_H)
   expect([...px].every(c => c !== 0)).toBe(true)
   expect(px.includes(COATS[5]!)).toBe(true)
-  expect(px.includes(HEADS[2]!)).toBe(true)
+  expect(px.includes(headShade(HEADS[2]!))).toBe(true)
   expect(px.includes(FIGURES[1]!.skin)).toBe(true)
 })
 
@@ -764,4 +765,18 @@ test('emotes: bring it on is a fist in the bubble, the wizard bouncing like a bo
 test('emotes: sad is a frown and a blue tear', async () => {
   const px = drawStage(duel(), W, view({ emotes: { g: { emote: 'sad', t: 400 } } }))
   expect(has(px, COLORS.emoteTear)).toBe(true)
+})
+
+test('look: the head is always a shade darker than its colour, so one colour for both still shows two', async () => {
+  for (const c of HEADS) {
+    const h = headShade(c)
+    expect(h).not.toBe(c)
+    const lum = (n: number) => ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11
+    expect(lum(h) < lum(c)).toBe(true)
+    // Only a little: still the colour picked.
+    expect(lum(h) > lum(c) * 0.7).toBe(true)
+  }
+  const px = drawPortrait({ figure: 0, coat: 1, head: 1 })
+  expect(px.includes(COATS[1]!)).toBe(true)
+  expect(px.includes(headShade(HEADS[1]!))).toBe(true)
 })
