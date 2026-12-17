@@ -78,14 +78,6 @@ canvas { image-rendering: pixelated; display: block; }
 @media (prefers-reduced-motion: reduce) { .chip.live { animation: none; } }
 .banner { border: 1px solid; border-radius: 8px; padding: 4px 10px; margin: 6px 0; }
 .log { margin-top: 10px; font-size: .9rem; max-height: 12em; overflow-y: auto; }
-.log .chat b { color: #7fd8ff; }
-.invite { font-size: .85rem; display: flex; gap: 6px; align-items: center; margin: 4px 0; }
-.invite code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.invite button { flex: none; padding: 3px 10px; }
-.say { margin-top: 8px; }
-.pass { margin-top: 6px; }
-.rules p { margin: .2em 0; min-height: 1em; white-space: pre-wrap; }
-.tabs button.on { border-color: var(--gold); }
 /* The first-time tour: a spotlight on the page, a dialog beside it. */
 #tour .spot { position: fixed; z-index: 10; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(5, 7, 16, .8); outline: 2px solid var(--gold); pointer-events: none; transition: all .25s ease; }
 #tour .tip { position: fixed; z-index: 11; width: min(340px, calc(100vw - 24px)); background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); font-family: system-ui, -apple-system, sans-serif; font-size: .92rem; line-height: 1.45; }
@@ -160,15 +152,13 @@ canvas { image-rendering: pixelated; display: block; }
   .players .right { justify-content: flex-end; }
   .chips { margin: 0; }
   .keys span { font-size: .72rem; }
-  .pass { width: 100%; }
   .log { font-size: .8rem; max-height: 10em; }
-  .say button { flex: none; }
-  .tabs { overflow-x: auto; flex-wrap: nowrap; }
-  .tabs button { flex: none; }
-  /* The emote menu: a sheet along the bottom, under the thumb. */
+  /* The emote menu: a sheet across the top, right under the header buttons. */
+  #hdr { position: relative; }
+  #hdr .emote-wrap { position: static; }
   .emotes {
-    position: fixed; top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom));
-    grid-template-columns: repeat(4, minmax(0, 1fr)); animation-name: emotes-up;
+    left: 0; right: 0; top: calc(100% + 6px);
+    grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 7;
   }
   .emotes .label { white-space: normal; text-align: center; line-height: 1.1; }
   .toast { font-size: .82rem; top: max(12px, env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); width: max-content; max-width: calc(100vw - 24px); }
@@ -178,7 +168,6 @@ canvas { image-rendering: pixelated; display: block; }
   .swatch { width: 100%; height: auto; aspect-ratio: 1; }
   .picks { width: 100%; }
 }
-@keyframes emotes-up { from { opacity: 0; transform: translateY(12px); } }
 /* A phone on its side: the stage and the cards fit the short screen. */
 @media (orientation: landscape) and (max-height: 520px) {
   main { max-width: min(760px, 150vh); }
@@ -192,16 +181,14 @@ canvas { image-rendering: pixelated; display: block; }
   #hdr { gap: 4px; flex-wrap: nowrap; }
   #hdr button { padding: 4px 10px; min-height: 34px; font-size: 1.05rem; line-height: 1; }
   #hdr .lbl, #hdr .kbd { display: none; }
-  .invite { font-size: .75rem; margin: 2px 0; }
-  .invite button { min-height: 30px; }
   #peers, #round { display: inline-block; font-size: .8rem; margin-right: 10px; }
   .duel { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
   .players { font-size: .8rem; }
   .keys span { font-size: .7rem; }
-  .pass { width: 100%; min-height: 34px; }
   .log { font-size: .75rem; max-height: 7em; }
-  .say input, .say button { min-height: 34px; padding: 4px 8px; }
-  .emotes { position: fixed; top: auto; left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  #hdr { position: relative; }
+  #hdr .emote-wrap { position: static; }
+  .emotes { left: auto; right: 0; top: calc(100% + 6px); width: min(440px, calc(100vw - 16px)); grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 7; }
   .toast { font-size: .8rem; }
   .sheet { width: min(100%, 760px); padding: 10px 14px; gap: 8px; }
   .picker { grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
@@ -212,3 +199,48 @@ canvas { image-rendering: pixelated; display: block; }
   .swatches { grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; }
   .swatch { width: 100%; height: auto; aspect-ratio: 1; min-height: 0; }
 }
+/* The header: one even row of buttons, the same size each. */
+#hdr { width: 100%; flex-wrap: nowrap; gap: 6px; margin-top: 4px; }
+#hdr > button, #hdr .emote-wrap { flex: 1; min-width: 0; }
+#hdr button { width: 100%; padding: 6px 4px; white-space: nowrap; font-size: .9rem; }
+/* The rulebook: a panel like the picker's, tabs on top, a tile per rule. */
+.book { margin-top: 6px; background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 10px; display: grid; gap: 10px; animation: emotes-in .12s ease-out; }
+.book-top { display: flex; gap: 6px; align-items: stretch; }
+.book-tabs { flex: 1; display: flex; gap: 2px; background: var(--bg); padding: 3px; border-radius: 9px; min-width: 0; }
+.book-tabs button { flex: 1; min-width: 0; border: 0; background: transparent; border-radius: 7px; padding: 6px 4px; color: var(--dim); font-size: .85rem; white-space: nowrap; }
+.book-tabs button:hover { color: var(--text); }
+.book-tabs button.on { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1px var(--gold); }
+.book-tabs .ico { font-size: .95rem; }
+.book-close { flex: none; padding: 4px 12px; background: var(--bg); color: var(--dim); }
+.book-intro { margin: 0; text-align: center; color: var(--dim); font-size: .85rem; }
+.book-wheel { width: 26%; max-width: 150px; justify-self: center; image-rendering: pixelated; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tile {
+  display: flex; gap: 10px; align-items: center; min-width: 0; padding: 6px 10px 6px 8px;
+  background: var(--bg); border: 1px solid #222a48; border-left: 3px solid var(--c); border-radius: 8px;
+}
+.tile-card { width: 30px; flex: none; image-rendering: pixelated; }
+.tile-icon { width: 30px; flex: none; text-align: center; font-size: 1.25rem; line-height: 1; color: var(--c); }
+.tiles .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tile-body { min-width: 0; flex: 1; }
+.tile-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tile-head b { color: var(--c); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-head .chips { margin: 0; flex: none; }
+.tile p { margin: 2px 0 0; color: var(--dim); font-size: .78rem; line-height: 1.3; }
+.book-foot { display: flex; justify-content: center; }
+.book-foot button { font-size: .78rem; padding: 3px 10px; color: var(--dim); background: transparent; }
+@media (max-width: 560px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .tile { padding: 4px 8px 4px 6px; }
+  .tile p { margin-top: 0; }
+  .book { padding: 8px; gap: 8px; }
+  .book-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .68rem; padding: 5px 2px; }
+  .book-tabs .ico { font-size: 1.05rem; }
+  .book-wheel { width: 30%; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .book-tabs button { font-size: .72rem; }
+}
+#peers { margin-top: 6px; }
+#flash { font-size: .8rem; margin: 4px 0; min-height: 1.2em; }

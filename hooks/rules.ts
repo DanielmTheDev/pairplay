@@ -89,7 +89,6 @@ export const RULE_PAGES: RulePage[] = [
     title: 'Actions',
     art: 'cards',
     lines: [
-      action('pass', ACTION_COLOR.pass, COST.pass, 'nothing happens; you take any hit. Always allowed'),
       action('charge', ACTION_COLOR.charge, COST.charge, `+1 mana (+2 in the Avatar State). Not at ${MAX_MANA} mana`),
       action('shield', ACTION_COLOR.shield, COST.shield, 'blocks all damage and mana theft this round', SHIELD_COOLDOWN),
       [
@@ -118,14 +117,14 @@ export const RULE_PAGES: RulePage[] = [
       rule('element vs heal', 'it hits, and the heal fizzles'),
       rule('drain vs heal', 'the drain hits and steals; the heal fizzles'),
       rule('anything vs shield', 'blocked; a heal behind a shield still heals'),
-      rule('anything vs charge or pass', 'it lands; a charge still gains its mana'),
+      rule('anything vs charge', 'it lands; a charge still gains its mana'),
       rule('heal vs heal', 'both heal'),
     ],
   },
   {
     title: 'Avatar',
     lines: [
-      rule('enter', `at ${AVATAR_NEEDS} mana, costs ${gems(COST.avatar)}. You don't attack that round and take any hit, like a pass`, GOLD),
+      rule('enter', `at ${AVATAR_NEEDS} mana, costs ${gems(COST.avatar)}. You don't attack that round and take any hit`, GOLD),
       rule('boost', `for ${AVATAR_ROUNDS} rounds every element costs ${gems(AVATAR_HIT_COST)} and hits for 1 more; short of that, it's cast plain`, GOLD),
       rule('charge', 'gives +2 mana', GOLD),
       rule('then', `${AVATAR_COOLDOWN} rounds of cooldown. A Time Rift ends the cooldown, never the Avatar State`, GOLD),
@@ -160,6 +159,73 @@ export const RULE_PAGES: RulePage[] = [
       rule('win', 'bring the other to 0 life'),
       rule('start · rematch', `${START_LIFE} life and ${START_MANA} mana each; no cooldowns, no chaos`),
     ],
+  },
+]
+
+/** One tile of the browser's rulebook: a card or an icon, a name, one short line, its cost and cooldown. */
+export type BookItem = { name: string; color: string; text: string; card?: Action; icon?: string; cost?: number; cooldown?: number }
+/** A page of the browser's rulebook: a tab, an optional line over the tiles, the wheel maybe. */
+export type BookPage = { title: string; icon: string; intro?: string; art?: 'wheel'; items: BookItem[] }
+
+const SPELL_TEXT: Record<Exclude<Action, 'pass'>, string> = {
+  fire: `1 damage · beats ${prey('fire')}`,
+  water: `1 damage · beats ${prey('water')}`,
+  nature: `1 damage · beats ${prey('nature')}`,
+  drain: '1 damage, steals 1 mana · elements beat it',
+  charge: `+1 mana, up to ${MAX_MANA}`,
+  shield: 'blocks every hit this round',
+  heal: `+${HEAL_AMOUNT} life · fizzles if you are hit`,
+  avatar: `at ${AVATAR_NEEDS} mana: ${AVATAR_ROUNDS} boosted rounds`,
+}
+const SPELL_COOLDOWN: Partial<Record<Action, number>> = { shield: SHIELD_COOLDOWN, drain: DRAIN_COOLDOWN, heal: HEAL_COOLDOWN, avatar: AVATAR_COOLDOWN }
+
+/** Each event in a few words, for the book; the banner keeps the game's own line. */
+const CHAOS_SHORT: Record<ChaosEvent, string> = {
+  blizzard: 'both drop to 0 mana',
+  lightning: `both jump to ${MAX_MANA} mana`,
+  volcano: `elements hit for 1 more, ${CHAOS_INFO.volcano.rounds} rounds`,
+  rain: 'both +1 life',
+  quake: 'no shields this round',
+  rift: 'every cooldown resets',
+  tornado: 'both get the average mana',
+}
+
+export const RULE_BOOK: BookPage[] = [
+  {
+    title: 'Spells',
+    icon: '✨',
+    intro: `Both pick in secret, then reveal. Take your rival from ${START_LIFE} ♥ to 0.`,
+    items: RULE_CARDS.map(a => ({ name: a, color: ACTION_COLOR[a], text: SPELL_TEXT[a as Exclude<Action, 'pass'>], card: a, cost: COST[a], cooldown: SPELL_COOLDOWN[a] })),
+  },
+  {
+    title: 'Clashes',
+    icon: '⚔️',
+    art: 'wheel',
+    items: [
+      { name: 'element vs element', color: ACTION_COLOR.fire, text: 'the winner hits for 1; same element ties', icon: '⚔️' },
+      { name: 'element vs drain', color: ACTION_COLOR.drain, text: 'the element wins, no mana is stolen', icon: '🔮' },
+      { name: 'any hit vs heal', color: ACTION_COLOR.heal, text: 'it lands, and the heal fizzles', icon: '✚' },
+      { name: 'any hit vs shield', color: ACTION_COLOR.shield, text: 'blocked; a heal behind it still heals', icon: '🛡️' },
+      { name: 'any hit vs charge', color: ACTION_COLOR.charge, text: 'it lands; the charge still gains mana', icon: '⚡' },
+      { name: 'heal vs heal', color: ACTION_COLOR.heal, text: 'both heal', icon: '💚' },
+    ],
+  },
+  {
+    title: 'Avatar',
+    icon: '🌟',
+    intro: `Save up ${AVATAR_NEEDS} mana, then become something more.`,
+    items: [
+      { name: 'enter', color: GOLD, text: `costs ${COST.avatar} mana; you don't attack that round`, card: 'avatar', cost: COST.avatar },
+      { name: 'boost', color: GOLD, text: `${AVATAR_ROUNDS} rounds: elements cost ${AVATAR_HIT_COST} and hit for 1 more`, icon: '🔥' },
+      { name: 'charge', color: ACTION_COLOR.charge, text: 'gives +2 mana while it lasts', icon: '⚡' },
+      { name: 'then', color: COOLDOWN, text: `${AVATAR_COOLDOWN} rounds before you can enter again`, icon: '⏳', cooldown: AVATAR_COOLDOWN },
+    ],
+  },
+  {
+    title: 'Chaos',
+    icon: '🌀',
+    intro: `From round ${CHAOS_FROM}, now and then. Strikes both, never hurts.`,
+    items: CHAOS_EVENTS.map(e => ({ name: CHAOS_INFO[e].name, color: CHAOS_LOOK[e].color, text: CHAOS_SHORT[e], icon: CHAOS_LOOK[e].icon })),
   },
 ]
 

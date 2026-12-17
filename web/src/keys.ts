@@ -14,18 +14,15 @@ export const CARD_KEYS: { action: Action; key: string }[] = [
   { action: 'avatar', key: 'a' },
 ]
 
-export const CHAT_KEY = 'm'
 export const LEAVE_KEY = 'l'
 export const EMOTE_KEY = 'e'
 export const WIZARD_KEY = 'w'
 
 export type Command =
   | { kind: 'cast'; action: Action }
-  | { kind: 'pass' }
   | { kind: 'rematch' }
   | { kind: 'rules' }
   | { kind: 'page'; page: number }
-  | { kind: 'chat' }
   | { kind: 'leave' }
   | { kind: 'restart' }
   | { kind: 'emotes' }
@@ -42,9 +39,7 @@ export function shortcut(key: string, s: { rules: boolean; over: boolean; pages?
     const e = /^[1-9]$/.test(key) ? EMOTES[Number(key) - 1] : undefined
     return e ? { kind: 'emote', emote: e } : null
   }
-  if (key === 'Enter') return { kind: 'chat' }
   const k = key.toLowerCase()
-  if (k === CHAT_KEY) return { kind: 'chat' }
   if (k === LEAVE_KEY) return { kind: 'leave' }
   if (k === 'n' || (k === 'y' && s.restartAsked)) return { kind: 'restart' }
   if (k === 'b') return { kind: 'rules' }
@@ -52,7 +47,6 @@ export function shortcut(key: string, s: { rules: boolean; over: boolean; pages?
   if (k === EMOTE_KEY) return { kind: 'emotes' }
   if (s.rules) return /^[1-9]$/.test(k) && Number(k) <= (s.pages ?? 9) ? { kind: 'page', page: Number(k) - 1 } : null
   if (k === 'r') return s.over ? { kind: 'rematch' } : null
-  if (k === 'p') return { kind: 'pass' }
   const card = CARD_KEYS.find(c => c.key === k)
   return card ? { kind: 'cast', action: card.action } : null
 }

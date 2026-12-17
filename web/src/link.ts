@@ -147,12 +147,6 @@ export class Link {
     this.changed()
   }
 
-  async say(text: string) {
-    if (!this.room) return false
-    this.addLog(this.d.name, text, 'chat')
-    return this.send('say', text)
-  }
-
   /** Plays an emote on both stages; false: not seated, or too soon after the last. */
   async emote(e: Emote) {
     if (!this.room || !this.duel.players[this.me]) return false
@@ -395,8 +389,8 @@ export class Link {
         return
       }
       case 'say':
+        // A terminal player's chat: the browser has none, it only counts as a sign of life.
         this.seen(env)
-        this.addLog(env.name, String(env.payload ?? '').slice(0, 500), 'chat')
         return
       case 'emote': {
         this.seen(env)

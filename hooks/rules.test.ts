@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { AVATAR_COOLDOWN, AVATAR_ROUNDS, CHAOS_EVENTS, CHAOS_INFO, DRAIN_COOLDOWN, HEAL_COOLDOWN, SHIELD_COOLDOWN } from './game'
-import { CHAOS_LOOK, HELP, RULE_PAGES, lineText } from './rules'
+import { AVATAR_COOLDOWN, AVATAR_ROUNDS, CHAOS_EVENTS, CHAOS_INFO, COST, DRAIN_COOLDOWN, HEAL_COOLDOWN, SHIELD_COOLDOWN } from './game'
+import { CHAOS_LOOK, HELP, RULE_BOOK, RULE_CARDS, RULE_PAGES, lineText } from './rules'
 
 const page = (title: string) => {
   const p = RULE_PAGES.find(p => p.title === title)
@@ -17,7 +17,10 @@ test('rules: five pages, in reading order', async () => {
 })
 
 test('rules: actions page shows every action, its cost from the game and its cooldown', async () => {
-  expect(line('Actions', /^pass/)).toMatch(/free/)
+  // No pass: charge or an element is always to hand.
+  expect(page('Actions').join('\n')).not.toMatch(/\bpass\b/)
+  expect(page('Clashes').join('\n')).not.toMatch(/\bpass\b/)
+  expect(page('Avatar').join('\n')).not.toMatch(/\bpass\b/)
   expect(line('Actions', /^charge/)).toMatch(/free/)
   // The elements cost 1: one mana gem, never "free".
   const elements = line('Actions', /^fire · water · nature/)
@@ -57,4 +60,43 @@ test('help: costs come from the game, the rulebook is named', async () => {
   expect(HELP).not.toMatch(/free/)
   expect(HELP).toMatch(/fire \| water \| nature \| drain \| heal \| avatar \(1 mana, at 3\)/)
   expect(HELP).toMatch(/\/coop rules/)
+})
+
+// The browser's rulebook: short tiles, built from the game's numbers.
+test('book: four pages, tabs with an icon each', async () => {
+  expect(RULE_BOOK.map(p => p.title)).toEqual(['Spells', 'Clashes', 'Avatar', 'Chaos'])
+  for (const p of RULE_BOOK) expect(p.icon.length > 0).toBe(true)
+})
+
+test('book: short, never a wall of text', async () => {
+  for (const p of RULE_BOOK) {
+    if (p.intro) expect(p.intro.length <= 72).toBe(true)
+    for (const i of p.items) {
+      expect(i.name.length <= 20).toBe(true)
+      expect(i.text.length <= 56).toBe(true)
+    }
+  }
+})
+
+test('book: every card, its cost and cooldown from the game', async () => {
+  const spells = RULE_BOOK.find(p => p.title === 'Spells')!
+  expect(spells.items.map(i => i.card)).toEqual(RULE_CARDS)
+  for (const i of spells.items) expect(i.cost).toBe(COST[i.card!])
+  const cd = (a: string) => spells.items.find(i => i.card === a)!.cooldown
+  expect(cd('shield')).toBe(SHIELD_COOLDOWN)
+  expect(cd('drain')).toBe(DRAIN_COOLDOWN)
+  expect(cd('heal')).toBe(HEAL_COOLDOWN)
+  expect(cd('avatar')).toBe(AVATAR_COOLDOWN)
+  expect(cd('fire')).toBe(undefined)
+})
+
+test('book: the clashes page has the wheel, chaos every event in its look', async () => {
+  expect(RULE_BOOK.find(p => p.title === 'Clashes')!.art).toBe('wheel')
+  const chaos = RULE_BOOK.find(p => p.title === 'Chaos')!
+  expect(chaos.items.map(i => i.icon)).toEqual(CHAOS_EVENTS.map(e => CHAOS_LOOK[e].icon))
+  expect(chaos.items.map(i => i.color)).toEqual(CHAOS_EVENTS.map(e => CHAOS_LOOK[e].color))
+})
+
+test('book: no pass, no chat', async () => {
+  expect(JSON.stringify(RULE_BOOK)).not.toMatch(/\bpass\b|\bchat\b/i)
 })

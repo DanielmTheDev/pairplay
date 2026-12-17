@@ -634,3 +634,13 @@ test('restart: the ask waits through a round, and ends with the duel', async () 
   const won = round({ ...withPlayers({ life: 1, mana: 2 }), duel: { ...withPlayers({ life: 1, mana: 2 }).duel, restart: 'h' } }, 'charge', 'fire')
   expect(won.duel.restart).toBe(undefined)
 })
+
+test('no pass needed: charge or an element is always legal, whatever the cooldowns', async () => {
+  for (let mana = 0; mana <= 3; mana++)
+    for (const avatarRounds of [0, 2]) {
+      const s = withPlayers({ mana, avatarRounds, shieldCooldown: 3, drainCooldown: 3, healCooldown: 7, avatarCooldown: 3 })
+      const p = s.duel.players.h!
+      const moves = (['charge', 'fire', 'water', 'nature'] as Action[]).filter(a => legal(p, a, { duel: s.duel }))
+      expect(moves.length > 0).toBe(true)
+    }
+})

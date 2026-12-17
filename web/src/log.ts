@@ -39,7 +39,8 @@ export function entryHtml(e: Entry, me: string): string {
       return row('chaos', look?.icon ?? '✦', esc(e.text), look ? `color:${look.color}` : '')
     }
     case 'chat':
-      return row('chat', '💬', `<b>${esc(e.who)}</b> ${esc(e.text)}`)
+      // No chat any more: lines from an older session stay hidden.
+      return ''
     default:
       return row('info', '·', `${esc(e.who)} ${esc(e.text)}`)
   }

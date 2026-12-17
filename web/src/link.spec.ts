@@ -154,13 +154,14 @@ test('an illegal cast is refused here, nothing sent', async () => {
   expect(relay.sent.length).toBe(before)
 })
 
-test('chat reaches the other player', async () => {
+test('no chat: the browser cannot send it, and drops what a terminal player sends', async () => {
   const { clock, host, guest } = pair()
   guest.join(host.host())
   clock.advance(1500)
-  await guest.say('hi')
+  expect('say' in guest).toBe(false)
+  await (guest as unknown as { send: (type: string, payload: unknown) => Promise<boolean> }).send('say', 'hi')
   await flush()
-  expect(host.log.at(-1)).toMatchObject({ who: 'bob', text: 'hi', kind: 'chat' })
+  expect(host.log.some(l => l.text === 'hi')).toBe(false)
 })
 
 test('leaving says bye and the other player drops them', async () => {

@@ -64,12 +64,8 @@ test('chaos carries its icon and colour', () => {
   expect(html).toContain('#9fdcff')
 })
 
-test('chat is escaped and tagged', () => {
-  const html = entryHtml({ t, who: 'bob', text: '<b>hi</b>', kind: 'chat' }, 'h')
-  expect(html).toContain('class="entry chat"')
-  expect(html).toContain('💬')
-  expect(html).toContain('&#60;b&#62;hi')
-  expect(html).not.toContain('<b>hi')
+test('chat from an older session is not shown', () => {
+  expect(entryHtml({ t, who: 'bob', text: '<b>hi</b>', kind: 'chat' }, 'h')).toBe('')
 })
 
 test('system lines are dim and tagged', () => {

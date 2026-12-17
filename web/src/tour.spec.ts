@@ -67,3 +67,7 @@ test('emotes have their own step, before the farewell: the button, its key, a sa
   expect(TOUR_STEPS[i]!.target).toEqual({ kind: 'emote' })
   expect(TOUR_STEPS[i]!.text).toMatch(/\(e\)/)
 })
+
+test('no step mentions the chat or passing', () => {
+  for (const s of TOUR_STEPS) expect(`${s.title} ${s.text}`).not.toMatch(/\bchat|\bpass/i)
+})

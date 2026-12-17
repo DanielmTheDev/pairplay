@@ -79,7 +79,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     title: 'Your grimoire',
     target: { kind: 'header' },
-    text: 'Forgot a rule? Open the rulebook (b). Restart asks your rival to begin anew, and the chat waits at the bottom. Now go, and may your spells fly true!',
+    text: 'Forgot a rule? Open the rulebook (b). Restart asks your rival to begin anew. Now go, and may your spells fly true!',
   },
 ]
 

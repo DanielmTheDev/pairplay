@@ -4,10 +4,10 @@ import { shortcut } from './keys'
 
 const base = { rules: false, over: false }
 
-test('cards, pass and the rulebook', () => {
+test('cards and the rulebook; no pass', () => {
   expect(shortcut('1', base)).toEqual({ kind: 'cast', action: 'fire' })
   expect(shortcut('A', base)).toEqual({ kind: 'cast', action: 'avatar' })
-  expect(shortcut('p', base)).toEqual({ kind: 'pass' })
+  expect(shortcut('p', base)).toBeNull()
   expect(shortcut('b', base)).toEqual({ kind: 'rules' })
 })
 
@@ -21,11 +21,10 @@ test('the rulebook turns pages with digits instead of casting', () => {
   expect(shortcut('c', { ...base, rules: true })).toBeNull()
 })
 
-test('m or enter opens the chat, l leaves', () => {
-  expect(shortcut('m', base)).toEqual({ kind: 'chat' })
-  expect(shortcut('Enter', base)).toEqual({ kind: 'chat' })
+test('l leaves; no chat keys', () => {
   expect(shortcut('l', base)).toEqual({ kind: 'leave' })
-  expect(shortcut('m', { ...base, rules: true })).toEqual({ kind: 'chat' })
+  expect(shortcut('m', base)).toBeNull()
+  expect(shortcut('Enter', base)).toBeNull()
 })
 
 test('n asks to restart, y agrees only when the other player asked', () => {

@@ -4,7 +4,7 @@
 import type { Action, Conn, Look } from '../../types'
 import { CHAOS_INFO, MAX_MANA, chaosNow, isLook, legal, type Intent } from '../../hooks/game'
 import { normalizeRoomCode, publishUrl } from '../../hooks/protocol'
-import { CHAOS_LOOK, RULE_CARDS, RULE_PAGES, type RuleLine } from '../../hooks/rules'
+import { CHAOS_LOOK, RULE_BOOK, type BookItem, type BookPage } from '../../hooks/rules'
 import {
   CARD_COLS,
   COATS,
@@ -28,7 +28,7 @@ import {
   stageColumns,
 } from '../../hooks/scene'
 import { EMOTES, EMOTE_INFO, EMOTE_MS, type Emote } from '../../hooks/emotes'
-import { CARD_KEYS, CHAT_KEY, EMOTE_KEY, LEAVE_KEY, WIZARD_KEY, shortcut } from './keys'
+import { CARD_KEYS, EMOTE_KEY, LEAVE_KEY, WIZARD_KEY, shortcut } from './keys'
 import { cooldownChips } from './chips'
 import { Link, type Snapshot } from './link'
 import { SEAT_HOLD_MS, claimSeat, heldBy, holdSeat, releaseSeat } from './seats'
@@ -200,7 +200,7 @@ async function sendInvite(code: string) {
   if (!CAN_SHARE) return copyInvite(code)
   const done = await shareInvite(navigator, inviteUrl(code))
   if (done === 'copied') toast('📋 Invite link copied: send it to the other player')
-  else if (done === 'failed') toast('Could not share: copy the link above')
+  else if (done === 'failed') toast(`Copy this link: ${inviteUrl(code)}`)
 }
 
 async function copyInvite(code: string) {
@@ -209,7 +209,7 @@ async function copyInvite(code: string) {
     toast('📋 Invite link copied: send it to the other player')
     return true
   } catch {
-    toast('Could not copy: use the copy button')
+    toast(`Copy this link: ${inviteUrl(code)}`)
     return false
   }
 }
@@ -277,11 +277,10 @@ function room() {
   app.innerHTML = `
     <div class="row spread">
       <h1 id="title"></h1>
-      <div class="row" id="hdr"><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
+      <div class="row" id="hdr"><button id="invite" title="invite the other player" aria-label="invite">🔗<span class="lbl"> invite</span></button><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
         (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${i + 1}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
       ).join('')}</div></span><button id="wizard" title="choose your wizard" aria-label="choose your wizard">🧙<span class="lbl"> wizard</span> <span class="dim kbd">${WIZARD_KEY}</span></button><button id="rules" title="rules" aria-label="rules">📖<span class="lbl"> rules</span> <span class="dim kbd">b</span></button><button id="restart" title="restart" aria-label="restart">↻<span class="lbl"> restart</span> <span class="dim kbd">n</span></button><button id="leave" title="leave" aria-label="leave">🚪<span class="lbl"> leave</span> <span class="dim kbd">${LEAVE_KEY}</span></button></div>
     </div>
-    <div id="invite" class="invite dim"></div>
     <div id="peers" class="dim"></div>
     <div id="round"></div>
     <div class="duel">
@@ -296,7 +295,6 @@ function room() {
     <div id="book"></div>
     <div id="flash" class="dim"></div>
     <div id="log" class="log"></div>
-    <form id="say" class="row say"><input id="msg" maxlength="500" placeholder="${TOUCH ? 'message to the other player' : `message to the other player · ${CHAT_KEY} or enter`}" /><button>send</button></form>
     </div>
     </div>
     <div id="picker" class="overlay" hidden></div>
@@ -309,6 +307,7 @@ function room() {
     else flash = 'only the two wizards choose a look'
     dirty = true
   }
+  document.getElementById('invite')!.onclick = () => link?.room && void sendInvite(link.room.code)
   document.getElementById('emote')!.onclick = e => {
     e.stopPropagation()
     toggleEmotes()
@@ -322,18 +321,6 @@ function room() {
   stage.onpointermove = e => (stage.style.cursor = onMyWizard(stage, e) ? 'pointer' : '')
   document.getElementById('leave')!.onclick = leave
   document.getElementById('rules')!.onclick = toggleRules
-  const msg = document.getElementById('msg') as HTMLInputElement
-  document.getElementById('say')!.onsubmit = e => {
-    e.preventDefault()
-    const text = msg.value.trim()
-    if (text) void link?.say(text)
-    msg.value = ''
-    // Back to the cards: the game keys work again.
-    msg.blur()
-  }
-  msg.onkeydown = e => {
-    if (e.key === 'Escape') msg.blur()
-  }
   layout = cardLayout()
   dirty = true
   // First time in a room, in this browser: the tour, once the page has drawn.
@@ -596,13 +583,34 @@ function set(id: string, html: string) {
   el.innerHTML = html
 }
 
-function spans(l: RuleLine) {
-  return `<p>${l
-    .map(s => {
-      const style = [s.color ? `color:${s.color}` : '', s.bold ? 'font-weight:bold' : '', s.dim ? 'opacity:.7' : ''].filter(Boolean).join(';')
-      return style ? `<span style="${style}">${esc(s.text)}</span>` : esc(s.text)
-    })
-    .join('')}</p>`
+/** A tile's chips: what it costs, how long it rests; the same chips as under the stage. */
+function bookChips(i: BookItem) {
+  const chip = (cls: string, color: string, icon: string, text: string, title: string) =>
+    `<span class="chip ${cls}" style="--c:${color}" title="${esc(title)}"><i>${icon}</i>${text}</span>`
+  return [
+    i.cost === undefined ? '' : i.cost ? chip('cost', 'var(--mana)', '', '◆'.repeat(i.cost), `costs ${i.cost} mana`) : chip('cost', 'var(--dim)', '', 'free', 'costs nothing'),
+    i.cooldown ? chip('cd', '#ff6b6b', '⏳', String(i.cooldown), `${i.cooldown}-round cooldown`) : '',
+  ].join('')
+}
+
+/** The rulebook in place of the cards: tabs, a line, then a tile per rule. */
+function bookHtml(page: BookPage) {
+  const tabs = RULE_BOOK.map(
+    (p, i) =>
+      `<button role="tab" data-page="${i}" aria-selected="${p === page}" class="${p === page ? 'on' : ''}"><span class="ico">${p.icon}</span> ${esc(p.title)}<span class="dim kbd"> ${i + 1}</span></button>`,
+  ).join('')
+  const tile = (i: BookItem) => `
+    <div class="tile" style="--c:${i.color}">
+      ${i.card ? `<canvas class="tile-card" data-card="${i.card}"></canvas>` : `<span class="tile-icon">${i.icon ?? ''}</span>`}
+      <div class="tile-body"><div class="tile-head"><b>${esc(i.name)}</b><span class="chips">${bookChips(i)}</span></div><p>${esc(i.text)}</p></div>
+    </div>`
+  return `<div class="book">
+    <div class="book-top"><div class="book-tabs" role="tablist">${tabs}</div><button id="book-close" class="book-close" title="close the rulebook" aria-label="close the rulebook">✕</button></div>
+    ${page.intro ? `<p class="book-intro">${esc(page.intro)}</p>` : ''}
+    ${page.art === 'wheel' ? '<canvas id="wheel" class="book-wheel"></canvas>' : ''}
+    <div class="tiles">${page.items.map(tile).join('')}</div>
+    <div class="book-foot"><button id="replay">✦ replay the tour</button></div>
+  </div>`
 }
 
 /** Everything but the canvases, rebuilt when something changed. */
@@ -612,12 +620,6 @@ function renderText(playing: boolean) {
   const g = l.duel
   const role = l.spectating ? 'watching' : r.role
   set('title', `Room ${esc(r.code)} <span class="dim meta"><span class="sep">· </span>${l.conn} · ${role} · you are ${esc(l.name)}</span>`)
-  set(
-    'invite',
-    `<span>invite:</span> <code>${esc(inviteUrl(r.code))}</code> <button id="copy">${CAN_SHARE ? '📤 share' : '📋 copy'}</button>`,
-  )
-  const copy = document.getElementById('copy')
-  if (copy) copy.onclick = () => void sendInvite(r.code)
   const live = l.livePeers()
   set('peers', live.length ? `with: ${live.map(([, p]) => esc(p.name)).join(', ')}` : 'waiting for the other player…')
   set('round', `<b>${playing ? `round ${g.round - 1}…` : g.winner ? `${esc(l.nameOf(g.winner))} wins!` : `round ${g.round}`}</b>`)
@@ -664,21 +666,14 @@ function renderText(playing: boolean) {
   on('ask-yes', () => void ask({ kind: 'restart' }))
   on('ask-no', () => void ask({ kind: 'decline' }))
   // The cards, or the rematch, or the rulebook in their place.
-  const book = rulesPage === null ? null : (RULE_PAGES[rulesPage] ?? RULE_PAGES[0]!)
+  const book = rulesPage === null ? null : (RULE_BOOK[rulesPage] ?? RULE_BOOK[0]!)
   const you = g.players[l.me]
   if (book) {
     set('play', '')
-    const tabs = RULE_PAGES.map((p, i) => `<button data-page="${i}" class="${p === book ? 'on' : ''}">${i + 1} ${esc(p.title)}</button>`).join('')
-    const art =
-      book.art === 'cards'
-        ? [0, 1].map(i => `<canvas class="rulecards" data-row="${i}" style="width:${pct(PER_ROW * CARD_COLS)}"></canvas>`).join('')
-        : book.art === 'wheel'
-          ? `<canvas id="wheel" style="width:${pct(23)}"></canvas>`
-          : ''
-    set('book', `<div class="rules"><div class="row tabs">${tabs}<button id="replay">✦ replay the tour</button></div>${art}${book.lines.map(spans).join('')}</div>`)
+    set('book', bookHtml(book))
     document.querySelectorAll<HTMLButtonElement>('#book [data-page]').forEach(b => (b.onclick = () => ((rulesPage = Number(b.dataset.page)), (dirty = true))))
-    const replay = document.getElementById('replay')
-    if (replay) replay.onclick = startTour
+    on('replay', startTour)
+    on('book-close', toggleRules)
     const wheel = document.getElementById('wheel') as HTMLCanvasElement | null
     if (wheel) blit(wheel, drawWheel(), 23)
   } else if (l.spectating) {
@@ -700,10 +695,8 @@ function renderText(playing: boolean) {
           .join('')}</div>`
       set(
         'play',
-        layout.rows.map((row, i) => `<canvas class="cards" data-row="${i}" data-cols="${layout.cols}"></canvas>${keys(row)}`).join('') +
-          `<button id="pass" class="pass">pass <span class="dim kbd">p</span></button>`,
+        layout.rows.map((row, i) => `<canvas class="cards" data-row="${i}" data-cols="${layout.cols}"></canvas>${keys(row)}`).join(''),
       )
-      document.getElementById('pass')!.onclick = () => void cast('pass')
       document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards').forEach(c => {
         const row = Number(c.dataset.row)
         const at = (e: MouseEvent) => Math.floor(((e.offsetX / c.clientWidth) * c.width) / layout.cols)
@@ -760,10 +753,7 @@ function frame() {
     if (!actions) return
     blit(c, drawCards(actions, you, now, { duel: g }, hover?.row === row ? hover.i : -1, layout.cols), actions.length * layout.cols)
   })
-  document.querySelectorAll<HTMLCanvasElement>('#book canvas.rulecards').forEach(c => {
-    const row = RULE_CARDS.slice(Number(c.dataset.row) * PER_ROW, (Number(c.dataset.row) + 1) * PER_ROW)
-    blit(c, drawRuleCards(row, now), row.length * CARD_COLS)
-  })
+  document.querySelectorAll<HTMLCanvasElement>('#book canvas.tile-card').forEach(c => blit(c, drawRuleCards([c.dataset.card as Action], now), CARD_COLS))
   const rematch = document.getElementById('rematch') as HTMLCanvasElement | null
   if (rematch) blit(rematch, drawRematch(now, false), REMATCH_COLS)
   renderTour()
@@ -786,15 +776,12 @@ document.addEventListener('keydown', e => {
   const cmd = shortcut(e.key, {
     rules: rulesPage !== null,
     over: link.duel.winner !== undefined,
-    pages: RULE_PAGES.length,
+    pages: RULE_BOOK.length,
     restartAsked: !!asker && asker !== link.me,
     emotes: emoting,
   })
   if (!cmd) return
   switch (cmd.kind) {
-    case 'chat':
-      e.preventDefault()
-      return void (document.getElementById('msg') as HTMLInputElement | null)?.focus()
     case 'leave':
       return leave()
     case 'emotes':
@@ -812,8 +799,6 @@ document.addEventListener('keydown', e => {
       return void ((rulesPage = cmd.page), (dirty = true))
     case 'rematch':
       return void cast('rematch')
-    case 'pass':
-      return void cast('pass')
     case 'cast':
       return void cast(cmd.action)
   }
