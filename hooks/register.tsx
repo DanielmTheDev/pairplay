@@ -60,7 +60,7 @@ import type { CardsProps } from './cards'
 import { CHAOS_LOOK, HELP, RULE_CARDS, RULE_PAGES, type RuleLine } from './rules'
 import { notifiers } from './notify'
 
-const PANE = 'pairplay'
+const PANE = 'wizard-duel'
 type Card = { action: Action; label: string; hotkey: string }
 // The pane's buttons, under their cards, each with its hotkey: the attacks, then the rest.
 // Pass has no card: a plain button under them, for when nothing else is left.
@@ -91,19 +91,19 @@ const DUEL_ROWS = BOOK_ROWS + 1 + 1 + 1 + STAGE_ROWS + 2 + 1 + 1 + LOG_LINES + 1
 const BANNER_ROWS = 4
 
 
-const room = atom({ plugin: 'pairplay', key: 'room' } as const, null, { shape: 'room-1' })
-const peers = atom({ plugin: 'pairplay', key: 'peers' } as const, {}, { shape: 'peers-1' })
-const log = atom({ plugin: 'pairplay', key: 'log' } as const, [], { shape: 'log-1' })
-const conn = atom({ plugin: 'pairplay', key: 'conn' } as const, 'off' as Conn)
+const room = atom({ plugin: 'wizard-duel', key: 'room' } as const, null, { shape: 'room-1' })
+const peers = atom({ plugin: 'wizard-duel', key: 'peers' } as const, {}, { shape: 'peers-1' })
+const log = atom({ plugin: 'wizard-duel', key: 'log' } as const, [], { shape: 'log-1' })
+const conn = atom({ plugin: 'wizard-duel', key: 'conn' } as const, 'off' as Conn)
 // The relay chosen with `/coop relay` or a join link; null: the configured one.
-const relayChoice = atom({ plugin: 'pairplay', key: 'relay' } as const, null, { shape: 'relay-1' })
-const game = atom({ plugin: 'pairplay', key: 'game' } as const, INITIAL_DUEL, { shape: 'duel-4' })
+const relayChoice = atom({ plugin: 'wizard-duel', key: 'relay' } as const, null, { shape: 'relay-1' })
+const game = atom({ plugin: 'wizard-duel', key: 'game' } as const, INITIAL_DUEL, { shape: 'duel-4' })
 // Host only: the round's hidden picks, never broadcast.
-const picks = atom({ plugin: 'pairplay', key: 'picks' } as const, {})
+const picks = atom({ plugin: 'wizard-duel', key: 'picks' } as const, {})
 // Guest only: what this player cast this round, for the icon over their head.
-const mine = atom({ plugin: 'pairplay', key: 'mine' } as const, null)
+const mine = atom({ plugin: 'wizard-duel', key: 'mine' } as const, null)
 // The rulebook page open in the pane, in place of the cards; null: the duel.
-const rules = atom({ plugin: 'pairplay', key: 'rules' } as const, null)
+const rules = atom({ plugin: 'wizard-duel', key: 'rules' } as const, null)
 
 type $ = EngineInterface
 
@@ -337,12 +337,12 @@ async function announce($: $, d: Duel) {
 /** A notification by the system's own notifier, else the terminal's, else a toast at least. */
 async function notify($: $, text: string) {
   const windows = (await $.env.get('OS')) === 'Windows_NT'
-  for (const n of notifiers('pairplay', text, windows)) {
+  for (const n of notifiers('wizard duel', text, windows)) {
     try {
       if ((await $.process.run(n.argv, n.env ? { env: n.env } : {})).exitCode === 0) return
     } catch {}
   }
-  const sent = await $.ui.notify(text, { title: 'pairplay' }).catch(() => ({ isSent: false }))
+  const sent = await $.ui.notify(text, { title: 'wizard duel' }).catch(() => ({ isSent: false }))
   if (!sent.isSent) $.ui.toast(text)
 }
 

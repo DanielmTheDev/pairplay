@@ -43,7 +43,7 @@ export function normalizeRoomCode(raw: string): string | null {
 }
 
 export function topicFor(code: string): string {
-  return `pairplay-${code.replace('-', '').toLowerCase()}`
+  return `wizard-duel-${code.replace('-', '').toLowerCase()}`
 }
 
 export function subscribeUrl(relay: string, code: string, lastId?: string): string {

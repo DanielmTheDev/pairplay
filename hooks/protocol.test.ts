@@ -22,9 +22,9 @@ test('room codes round-trip through sloppy typing', async () => {
 })
 
 test('subscribe url resumes from the last id', async () => {
-  expect(subscribeUrl('https://ntfy.sh/', 'ABCD-EFGH')).toBe('https://ntfy.sh/pairplay-abcdefgh/json')
+  expect(subscribeUrl('https://ntfy.sh/', 'ABCD-EFGH')).toBe('https://ntfy.sh/wizard-duel-abcdefgh/json')
   expect(subscribeUrl('https://ntfy.sh', 'ABCD-EFGH', 'x1')).toBe(
-    'https://ntfy.sh/pairplay-abcdefgh/json?since=x1',
+    'https://ntfy.sh/wizard-duel-abcdefgh/json?since=x1',
   )
 })
 

@@ -6,9 +6,9 @@ import { COLORS } from './scene'
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`
 
 const PANE = {
-  plugin: 'pairplay',
+  plugin: 'wizard-duel',
   component: 'Pane',
-  requestId: 'pairplay',
+  requestId: 'wizard-duel',
   props: {
     title: 'Co-op',
     isFocused: false,
@@ -54,9 +54,9 @@ test('host: subscribes, receives peer chat, answers hello, chats back', async ($
   expect(res.text).toMatch(/^Hosting room [A-Z2-9]{4}-[A-Z2-9]{4}/)
 
   const code = /room (\S+)/.exec(res.text ?? '')?.[1] ?? ''
-  const topic = `pairplay-${code.replace('-', '').toLowerCase()}`
+  const topic = `wizard-duel-${code.replace('-', '').toLowerCase()}`
   await new Promise(r => setTimeout(r, 50))
-  expect(spawned[0]?.at(-1)).toBe(`https://pairplay-relay.dadamuck.workers.dev/${topic}/json`)
+  expect(spawned[0]?.at(-1)).toBe(`https://wizard-duel.dadamuck.workers.dev/${topic}/json`)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /hi there/ }))).toBeDefined()
@@ -65,7 +65,7 @@ test('host: subscribes, receives peer chat, answers hello, chats back', async ($
   await ui.input({ key: 'say', text: 'hello bob' })
   const said = posts.map(p => JSON.parse(p.body)).find(env => env.type === 'say')
   expect(said).toEqual({ v: 1, from: 'my-session', name: 'alice', type: 'say', payload: 'hello bob' })
-  expect(posts[0]?.url).toBe(`https://pairplay-relay.dadamuck.workers.dev/${topic}`)
+  expect(posts[0]?.url).toBe(`https://wizard-duel.dadamuck.workers.dev/${topic}`)
   await ui.unmount()
 })
 
@@ -177,7 +177,7 @@ test('host: seats guest, hides first pick, resolves on second', async ($, on) =>
   expect(await ui.find({ type: 'Raster', key: 'stage' })).toBeDefined()
   const res = await $.command.run({ command: 'coop', args: 'cast water' })
   expect(res.text).toMatch(/round resolves/)
-  expect(blits).toContainEqual(expect.objectContaining({ requestId: 'pairplay', key: 'stage' }))
+  expect(blits).toContainEqual(expect.objectContaining({ requestId: 'wizard-duel', key: 'stage' }))
   // The result stays hidden while the round plays.
   expect(await ui.find({ type: 'Text', text: /→/ })).toBeUndefined()
   const after = state(posts)!
@@ -508,15 +508,15 @@ test('log: only the last two lines, right under the cards', async ($, on) => {
 test('relay: /coop relay switches it; the host hint carries it to the other player', async ($, on) => {
   const posts = harness(on, [])
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  expect((await $.command.run({ command: 'coop', args: 'relay' })).text).toMatch(/relay: https:\/\/pairplay-relay\.dadamuck\.workers\.dev/)
+  expect((await $.command.run({ command: 'coop', args: 'relay' })).text).toMatch(/relay: https:\/\/wizard-duel\.dadamuck\.workers\.dev/)
   expect((await $.command.run({ command: 'coop', args: 'relay ftp://nope' })).text).toMatch(/http/)
   expect((await $.command.run({ command: 'coop', args: 'relay https://relay.example.dev/' })).text).toMatch(/relay set: https:\/\/relay\.example\.dev/)
   const res = await $.command.run({ command: 'coop', args: 'host' })
   expect(res.text).toMatch(/\/coop join [A-Z2-9]{4}-[A-Z2-9]{4} https:\/\/relay\.example\.dev/)
   await settle()
-  expect(posts.spawned.at(-1)?.at(-1)).toMatch(/^https:\/\/relay\.example\.dev\/pairplay-[a-z2-9]{8}\/json$/)
+  expect(posts.spawned.at(-1)?.at(-1)).toMatch(/^https:\/\/relay\.example\.dev\/wizard-duel-[a-z2-9]{8}\/json$/)
   await posts.clock.advance(2000)
-  expect(posts.urls.at(-1)).toMatch(/^https:\/\/relay\.example\.dev\/pairplay-/)
+  expect(posts.urls.at(-1)).toMatch(/^https:\/\/relay\.example\.dev\/wizard-duel-/)
 })
 
 test('relay: join with a relay url uses that relay', async ($, on) => {
@@ -524,7 +524,7 @@ test('relay: join with a relay url uses that relay', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run({ command: 'coop', args: 'join abcd-efgh https://r2.example.dev' })
   await settle()
-  expect(posts.spawned.at(-1)?.at(-1)).toBe('https://r2.example.dev/pairplay-abcdefgh/json')
+  expect(posts.spawned.at(-1)?.at(-1)).toBe('https://r2.example.dev/wizard-duel-abcdefgh/json')
   expect((await $.command.run({ command: 'coop', args: 'relay' })).text).toMatch(/r2\.example\.dev/)
 })
 

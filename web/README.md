@@ -1,4 +1,4 @@
-# pairplay web
+# wizard duel web
 
 The mana duel in a browser. Same game code (`../hooks/game.ts`, `scene.ts`,
 `rules.ts`, `protocol.ts`) and same wire protocol as the Claude Code plugin, so

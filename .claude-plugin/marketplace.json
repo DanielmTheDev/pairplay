@@ -1,6 +1,6 @@
 {
-  "name": "pairplay",
+  "name": "wizard-duel",
   "owner": { "name": "Daniel Muckelbauer" },
   "metadata": { "description": "Two-player co-op games for Claude Code sessions" },
-  "plugins": [{ "name": "pairplay", "source": "./" }]
+  "plugins": [{ "name": "wizard-duel", "source": "./" }]
 }

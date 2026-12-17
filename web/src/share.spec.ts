@@ -8,7 +8,7 @@ describe('shareInvite', () => {
     const sent: unknown[] = []
     const nav = { share: async (d: ShareData) => void sent.push(d), clipboard: { writeText: async () => {} } }
     expect(await shareInvite(nav, url)).toBe('shared')
-    expect(sent).toEqual([{ title: 'pairplay · mana duel', text: 'Duel me in pairplay!', url }])
+    expect(sent).toEqual([{ title: 'wizard duel', text: 'Duel me in wizard duel!', url }])
   })
   it('copies the link when there is no share sheet', async () => {
     const copied: string[] = []

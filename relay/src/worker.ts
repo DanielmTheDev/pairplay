@@ -1,4 +1,4 @@
-// pairplay relay: a Cloudflare Worker speaking the slice of ntfy the plugin uses.
+// wizard duel relay: a Cloudflare Worker speaking the slice of ntfy the plugin uses.
 //   POST /<topic>                publish the body
 //   GET  /<topic>/json?since=    NDJSON stream: open, missed messages, live ones, keepalives
 //   GET  /<topic>/json?poll=1    just the missed messages

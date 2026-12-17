@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { IDLE_MS, MAX_BODY, MAX_KEPT, Log, isActivity, isIdle, isTopic, line, type Kept } from './core.ts'
 
 test('topics: ntfy-style names only', () => {
-  assert.equal(isTopic('pairplay-abcd2345'), true)
+  assert.equal(isTopic('wizard-duel-abcd2345'), true)
   assert.equal(isTopic(''), false)
   assert.equal(isTopic('a/b'), false)
   assert.equal(isTopic('x'.repeat(65)), false)

@@ -86,7 +86,7 @@ export const TOUR_STEPS: TourStep[] = [
 // ─── when it shows ──────────────────────────────────────────────────────────
 
 /** 'due' until finished or skipped, then 'done'. Absent: a browser that played before the tour existed. */
-export const TOUR_KEY = 'pairplay.tour'
+export const TOUR_KEY = 'wizard-duel.tour'
 
 type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 

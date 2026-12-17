@@ -5,7 +5,7 @@
 
 type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
-const KEY = 'pairplay.seats'
+const KEY = 'wizard-duel.seats'
 /** A claim older than this: the tab that held it is gone. */
 export const SEAT_STALE_MS = 10_000
 /** How often a tab in a room renews its claim. */

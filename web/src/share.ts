@@ -10,7 +10,7 @@ export type Shared = 'shared' | 'copied' | 'cancelled' | 'failed'
 export async function shareInvite(nav: ShareNav, url: string): Promise<Shared> {
   if (nav.share) {
     try {
-      await nav.share({ title: 'pairplay · mana duel', text: 'Duel me in pairplay!', url })
+      await nav.share({ title: 'wizard duel', text: 'Duel me in wizard duel!', url })
       return 'shared'
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') return 'cancelled'

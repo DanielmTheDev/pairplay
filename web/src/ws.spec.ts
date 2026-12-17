@@ -57,7 +57,7 @@ test('lines reach the link (pongs do not); a drop resumes after the last id', as
   await wait(20)
   stop()
   expect(lines).toEqual(['{"event":"open"}', '{"event":"message"}'])
-  expect(FakeSocket.all.map(s => s.url)).toEqual(['wss://r.example/pairplay-abcdefgh/ws', 'wss://r.example/pairplay-abcdefgh/ws?since=x9'])
+  expect(FakeSocket.all.map(s => s.url)).toEqual(['wss://r.example/wizard-duel-abcdefgh/ws', 'wss://r.example/wizard-duel-abcdefgh/ws?since=x9'])
   expect(conns).toEqual(['connecting', 'retrying', 'connecting'])
 })
 
@@ -74,7 +74,7 @@ test('pings to stay alive; a silent link is closed and reopened', async () => {
     pingMs: 10,
   })
   const first = FakeSocket.all[0]!
-  expect(first.url).toBe('ws://localhost:8787/pairplay-abcdefgh/ws')
+  expect(first.url).toBe('ws://localhost:8787/wizard-duel-abcdefgh/ws')
   first.onopen?.()
   await wait(15)
   expect(first.sent).toContain('ping')

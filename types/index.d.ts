@@ -75,7 +75,7 @@ export type Conn = 'off' | 'connecting' | 'live' | 'retrying' | 'idle'
 
 declare module 'claude-code' {
   interface PluginState {
-    'pairplay': {
+    'wizard-duel': {
       room: Shaped<Room | null>
       peers: Shaped<Record<string, Peer>>
       log: Shaped<LogLine[]>

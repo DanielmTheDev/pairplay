@@ -1,19 +1,19 @@
 {
-  "name": "pairplay",
+  "name": "wizard-duel",
   "version": "0.6.0",
   "description": "Two-player co-op between Claude Code sessions: rooms, presence and chat over an ntfy relay",
   "author": {
     "name": "Daniel Muckelbauer"
   },
   "license": "MIT",
-  "repository": "https://github.com/DanielmTheDev/pairplay",
+  "repository": "https://github.com/DanielmTheDev/wizard-duel",
   "types": "./types/index.d.ts",
   "userConfig": {
     "relayUrl": {
       "type": "string",
       "title": "Relay URL",
       "description": "Relay both players use: ntfy.sh, or your own (relay/README.md); /coop relay <url> switches at runtime",
-      "default": "https://pairplay-relay.dadamuck.workers.dev"
+      "default": "https://wizard-duel.dadamuck.workers.dev"
     },
     "playerName": {
       "type": "string",

@@ -1,6 +1,6 @@
-# pairplay relay
+# wizard duel relay
 
-A tiny Cloudflare Worker that speaks the slice of ntfy pairplay uses, without
+A tiny Cloudflare Worker that speaks the slice of ntfy wizard duel uses, without
 ntfy.sh's per-IP daily message quota. One Durable Object per room topic keeps the
 last 200 messages (12 h) in its storage, and its open connections.
 
@@ -22,10 +22,10 @@ plugin then checks back every 30 s and streams again as soon as anyone acts.
 cd relay
 npm install
 npx wrangler login     # free Cloudflare account
-npm run deploy         # builds ../web, deploys relay + site: https://pairplay-relay.<you>.workers.dev
+npm run deploy         # builds ../web, deploys relay + site: https://wizard-duel.<you>.workers.dev
 ```
 
-Then in both Claude sessions: `/coop relay https://pairplay-relay.<you>.workers.dev`
+Then in both Claude sessions: `/coop relay https://wizard-duel.<you>.workers.dev`
 (or the host just shares the `/coop join CODE <url>` line it copies).
 
 Free tier: 100k requests/day; a duel round is about 5. Anyone with the URL and a

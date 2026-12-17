@@ -1,6 +1,6 @@
-# pairplay
+# wizard duel
 
-**Play in the browser: https://pairplay-relay.dadamuck.workers.dev** (`web/`). The Claude Code mod described below is legacy: it still works and shares rooms with the browser, but gets no new features.
+**Play in the browser: https://wizard-duel.dadamuck.workers.dev** (`web/`). The Claude Code mod described below is legacy: it still works and shares rooms with the browser, but gets no new features.
 
 Two-player co-op link between Claude Code sessions. Each player runs their own
 Claude Code; the mod connects them through a room code and shows a live pane
@@ -11,28 +11,28 @@ with presence and chat. The game itself is built on top of this link (coming).
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install pairplay --marketplace DanielmTheDev/pairplay
+/plugin install wizard-duel --marketplace DanielmTheDev/wizard-duel
 ```
 
 Answer `y` to add the marketplace, pick the user scope. From a shell instead:
 
 ```
-claude plugin install pairplay --marketplace DanielmTheDev/pairplay
+claude plugin install wizard-duel --marketplace DanielmTheDev/wizard-duel
 ```
 
-Update later: `/plugin update pairplay`, then `/reload-plugins`.
+Update later: `/plugin update wizard-duel`, then `/reload-plugins`.
 
 Needs `curl` on the PATH (it holds the live connection to the relay).
 
-Relay: the pairplay Cloudflare Worker (`relay/`, deployed at
-https://pairplay-relay.dadamuck.workers.dev) by default. `/coop relay <url>`
+Relay: the wizard duel Cloudflare Worker (`relay/`, deployed at
+https://wizard-duel.dadamuck.workers.dev) by default. `/coop relay <url>`
 switches, e.g. to `https://ntfy.sh` (which caps messages per IP per day) or your
 own deploy (`relay/README.md`); the host's `/coop host` then copies a
 `/coop join CODE <url>` line for the other player.
 
 ## Web
 
-The duel also runs in a browser: https://pairplay-relay.dadamuck.workers.dev
+The duel also runs in a browser: https://wizard-duel.dadamuck.workers.dev
 (`web/`, served by the relay worker). Host there and share the link, or join a
 room a terminal player hosts: browser and Claude Code players share rooms.
 
@@ -118,7 +118,7 @@ the room and how many peers are connected.
 
 Messages go through an [ntfy](https://ntfy.sh)-style relay: one `curl` stream per
 player receives pushes, sends are plain HTTP POSTs (the web client holds a
-WebSocket instead). On the pairplay relay a room nobody acted in for 10
+WebSocket instead). On the wizard duel relay a room nobody acted in for 10
 minutes goes idle: the status line says `idle`, the plugin checks back every
 30 s, and anything you do (a cast, `/coop say`) brings it straight back. The topic is derived from
 the room code (~40 bits), so whoever knows the code can read the room — don't
@@ -132,17 +132,17 @@ docker run -p 8080:80 binwiederhier/ntfy serve
 cloudflared tunnel --url http://localhost:8080
 ```
 
-Then `/config` → pairplay → Relay URL = the tunnel's `https://….trycloudflare.com`.
+Then `/config` → wizard-duel → Relay URL = the tunnel's `https://….trycloudflare.com`.
 
 ## Develop
 
 Run from a checkout instead of the installed copy (disable that one first:
-`claude plugin disable pairplay@pairplay`). Saving a file hot-reloads the mod.
+`claude plugin disable wizard-duel@wizard-duel`). Saving a file hot-reloads the mod.
 To test both players on one machine, give each terminal its own name:
 
 ```
-USER=alice claude --plugin-dir ~/git/pairplay
-USER=bob claude --plugin-dir ~/git/pairplay
+USER=alice claude --plugin-dir ~/git/wizard-duel
+USER=bob claude --plugin-dir ~/git/wizard-duel
 ```
 
 The name comes from the Player name option, else `$USER`.

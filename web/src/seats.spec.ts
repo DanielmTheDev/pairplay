@@ -33,7 +33,7 @@ test('rooms do not mix, and a broken store is no seat', () => {
   const s = memory()
   holdSeat(s, 'ABCD-EFGH', 'mine', 0)
   expect(claimSeat(s, 'JKLM-NPQR', fresh, 99_999)).not.toBe('mine')
-  s.setItem('pairplay.seats', '{nope')
+  s.setItem('wizard-duel.seats', '{nope')
   expect(claimSeat(s, 'ABCD-EFGH', fresh, 99_999)).toMatch(/^new/)
 })
 

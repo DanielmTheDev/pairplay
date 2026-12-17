@@ -39,18 +39,18 @@ import { connect } from './ws'
 import { swatchHex } from './swatch'
 import { shareInvite } from './share'
 
-const DEFAULT_RELAY = 'https://pairplay-relay.dadamuck.workers.dev'
+const DEFAULT_RELAY = 'https://wizard-duel.dadamuck.workers.dev'
 // Served by the relay itself in production; `npm run dev` talks to the deployed one.
 const RELAY = (import.meta.env.VITE_RELAY as string | undefined) || (import.meta.env.DEV ? DEFAULT_RELAY : location.origin)
 
-const NAME_KEY = 'pairplay.name'
+const NAME_KEY = 'wizard-duel.name'
 // The guest account: one per browser, what a sign-in will later attach to.
-const GUEST_KEY = 'pairplay.guest'
+const GUEST_KEY = 'wizard-duel.guest'
 // The seat: one per tab, so two tabs can play each other, and a reload keeps it.
-const SEAT_KEY = 'pairplay.seat'
-const SESSION_KEY = 'pairplay.session'
+const SEAT_KEY = 'wizard-duel.seat'
+const SESSION_KEY = 'wizard-duel.session'
 // The wizard picked here: kept for every room this browser joins.
-const LOOK_KEY = 'pairplay.look'
+const LOOK_KEY = 'wizard-duel.look'
 
 const STAGE_COLS = stageColumns(64)
 const PER_ROW = 4
@@ -165,7 +165,7 @@ function newLink(name: string) {
     notify: text => {
       if (!document.hidden) return
       document.title = `⚔ ${text}`
-      if ('Notification' in window && Notification.permission === 'granted') new Notification('pairplay', { body: text })
+      if ('Notification' in window && Notification.permission === 'granted') new Notification('wizard duel', { body: text })
     },
   })
 }
@@ -224,7 +224,7 @@ function lobby() {
   document.body.classList.remove('log-open')
   const code = decodeURIComponent(location.hash.slice(1))
   app.innerHTML = `
-    <h1>⚔ pairplay <span class="dim">· mana duel</span></h1>
+    <h1>⚔ wizard duel</h1>
     <p class="dim">Two wizards, one room code: host, send the link, duel.</p>
     <div class="lobby">
       <label class="card">Your name
@@ -820,7 +820,7 @@ document.addEventListener('keydown', e => {
 })
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) document.title = 'pairplay · mana duel'
+  if (!document.hidden) document.title = 'wizard duel'
 })
 
 setInterval(frame, FRAME_MS)

@@ -1,4 +1,4 @@
-# pairplay
+# wizard duel
 
 The product is the browser game in `web/`, served with the relay by one Cloudflare Worker (`relay/`). The Claude Code mod (`hooks/register.tsx`, `/coop`) is legacy: keep it building, don't extend it. `hooks/game.ts`, `scene.ts`, `rules.ts`, `protocol.ts` are shared pure modules the web client imports.
 

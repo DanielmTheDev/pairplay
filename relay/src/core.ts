@@ -1,4 +1,4 @@
-// Pure relay logic: the slice of ntfy that pairplay uses, kept in memory per topic.
+// Pure relay logic: the slice of ntfy that wizard duel uses, kept in memory per topic.
 
 export type Message = { id: string; time: number; event: 'message'; topic: string; message: string }
 
