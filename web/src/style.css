@@ -197,7 +197,7 @@ canvas { image-rendering: pixelated; display: block; }
   .swatch { width: 100%; height: auto; aspect-ratio: 1; min-height: 0; }
 }
 /* The header: one even row of buttons, the same size each. */
-#hdr { width: 100%; flex-wrap: nowrap; gap: 6px; margin-top: 4px; }
+#hdr { width: 100%; flex-wrap: nowrap; gap: 6px; margin: 4px 0 14px; }
 #hdr > button, #hdr .emote-wrap { flex: 1; min-width: 0; }
 #hdr button { width: 100%; padding: 6px 4px; white-space: nowrap; font-size: .9rem; }
 /* The rulebook: a panel like the picker's, tabs on top, a tile per rule. */
