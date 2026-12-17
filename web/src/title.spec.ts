@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import { TITLE_COLS, TITLE_INK, drawTitle } from './title'
 
-test('the title: gilded pixel letters, outlined and extruded, on a see-through sky', () => {
+test('the title: violet pixel letters, outlined and extruded, on a see-through sky', () => {
   const px = drawTitle(0)
   expect(px.length % TITLE_COLS).toBe(0)
   const colours = new Set(px)
   expect(colours.has(0)).toBe(true)
-  for (const c of [TITLE_INK.outline, TITLE_INK.extrude, ...TITLE_INK.gold]) expect(colours.has(c)).toBe(true)
+  for (const c of [TITLE_INK.outline, TITLE_INK.extrude, ...TITLE_INK.face]) expect(colours.has(c)).toBe(true)
   expect(drawTitle(0)).toEqual(px)
 })
 

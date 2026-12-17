@@ -1,4 +1,4 @@
-// The game's name as pixel art: gilded block letters with a molten extrusion, an ink
+// The game's name as pixel art: violet block letters with a deep extrusion, an ink
 // outline, a glint that sweeps through and sparks that twinkle.
 
 /** Five-row letters, one pixel thick: as coarse as the stage's own pixels. */
@@ -26,11 +26,11 @@ const EXTRUDE = 1
 
 export const TITLE_INK = {
   /** Top to bottom, light to deep: one per letter row. */
-  gold: [0xfff2b0, 0xffd34d, 0xffbf2e, 0xf09a1e, 0xd27414],
-  extrude: 0x8a3b0c,
-  outline: 0x24103f,
+  face: [0xf3dcff, 0xd9a6ff, 0xbb7bff, 0x9a55f0, 0x7a38d6],
+  extrude: 0x43207f,
+  outline: 0x170a2e,
   glint: 0xffffff,
-  spark: 0xffe680,
+  spark: 0xffb8f0,
   sparkCore: 0xffffff,
 }
 
@@ -79,9 +79,9 @@ export function drawTitle(now: number): Uint32Array {
       const i = y * W + x
       if (row >= 0) {
         const band = x + (ROWS - row) * 0.6 - sweep
-        px[i] = band > -0.8 && band < 0.8 ? TITLE_INK.glint : TITLE_INK.gold[row]!
+        px[i] = band > -0.8 && band < 0.8 ? TITLE_INK.glint : TITLE_INK.face[row]!
       } else if (at(x, y - 1) >= 0) {
-        // The extrusion under each letter: molten.
+        // The extrusion under each letter.
         px[i] = TITLE_INK.extrude
       }
     }
