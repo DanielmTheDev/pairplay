@@ -38,6 +38,7 @@ import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
 import { connect } from './ws'
 import { swatchHex } from './swatch'
+import { TITLE_COLS, drawTitle } from './title'
 import { shareInvite } from './share'
 
 const DEFAULT_RELAY = 'https://wizard-duel.dadamuck.workers.dev'
@@ -225,7 +226,7 @@ function lobby() {
   document.body.classList.remove('log-open')
   const code = decodeURIComponent(location.hash.slice(1))
   app.innerHTML = `
-    <h1 class="title"><span class="spark">✦</span><span class="title-text">Wizard Duel</span><span class="spark">✦</span></h1>
+    <h1 class="title"><canvas class="title-px" aria-hidden="true"></canvas><span class="sr">Wizard Duel</span></h1>
     <p class="dim">Two wizards, one room code: host, send the link, duel.</p>
     <div class="lobby">
       <label class="card">Your name
@@ -277,7 +278,7 @@ function room() {
   hover = null
   holdMine()
   app.innerHTML = `
-    <h1 class="title"><span class="spark">✦</span><span class="title-text">Wizard Duel</span><span class="spark">✦</span></h1>
+    <h1 class="title"><canvas class="title-px" aria-hidden="true"></canvas><span class="sr">Wizard Duel</span></h1>
     <div class="row spread">
       <div class="row" id="hdr"><button id="invite" title="invite the other player" aria-label="invite">🔗<span class="lbl"> invite</span></button><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
         (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${(i + 1) % 10}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
@@ -738,6 +739,17 @@ function renderText(playing: boolean) {
   const log = document.getElementById('log')
   if (log) log.scrollTop = log.scrollHeight
 }
+
+/** The title shimmers on every page, the lobby too, so it keeps its own clock. */
+function titleFrame() {
+  const canvases = document.querySelectorAll<HTMLCanvasElement>('canvas.title-px')
+  if (canvases.length) {
+    const px = drawTitle(Date.now())
+    canvases.forEach(c => blit(c, px, TITLE_COLS))
+  }
+  setTimeout(() => requestAnimationFrame(titleFrame), 60)
+}
+requestAnimationFrame(titleFrame)
 
 let wasPlaying = false
 function frame() {

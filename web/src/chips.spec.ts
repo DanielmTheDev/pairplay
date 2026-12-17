@@ -35,3 +35,9 @@ test('the Avatar State while it holds is its own glowing chip', () => {
   expect(html).toContain('class="chip live"')
   expect(html).toContain('title="Avatar State: 2 rounds left"')
 })
+
+test('avatar cooldown: its own sign, a resting moon, not the ✦ of the Avatar State itself', () => {
+  const html = cooldownChips(P({ avatarCooldown: 2 }))
+  expect(html).toContain('🌙')
+  expect(html).not.toContain('✦')
+})

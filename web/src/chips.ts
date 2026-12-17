@@ -19,6 +19,6 @@ export function cooldownChips(p: Player): string {
     ...cd(p.shieldCooldown, '🛡', 'shield'),
     ...cd(p.drainCooldown, '🔮', 'drain'),
     ...cd(p.healCooldown, '✚', 'heal'),
-    ...cd(p.avatarCooldown, '✦', 'avatar'),
+    ...cd(p.avatarCooldown, '🌙', 'avatar'),
   ].join('')
 }
