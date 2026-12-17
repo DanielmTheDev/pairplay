@@ -139,9 +139,6 @@ canvas { image-rendering: pixelated; display: block; }
 }
 @media (max-width: 560px) {
   main { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-top: max(10px, env(safe-area-inset-top)); }
-  h1 { font-size: 1.05rem; }
-  h1 .meta .sep { display: none; }
-  h1 .meta { display: block; font-size: .72rem; font-weight: normal; margin-top: 2px; }
   #hdr { width: 100%; gap: 6px; flex-wrap: nowrap; }
   #hdr > button, #hdr .emote-wrap { flex: 1; }
   #hdr button { width: 100%; padding: 6px 0; font-size: 1.15rem; line-height: 1; }
@@ -176,8 +173,6 @@ canvas { image-rendering: pixelated; display: block; }
 @media (orientation: landscape) and (max-height: 520px) {
   main { max-width: none; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   main > .row.spread { flex-wrap: nowrap; }
-  h1 { font-size: 1rem; white-space: nowrap; }
-  h1 .meta { font-size: .72rem; font-weight: normal; }
   #hdr { gap: 4px; flex-wrap: nowrap; }
   #hdr button { padding: 4px 10px; min-height: 34px; font-size: 1.05rem; line-height: 1; }
   #hdr .lbl, #hdr .kbd { display: none; }

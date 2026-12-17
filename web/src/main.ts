@@ -276,7 +276,6 @@ function room() {
   holdMine()
   app.innerHTML = `
     <div class="row spread">
-      <h1 id="title"></h1>
       <div class="row" id="hdr"><button id="invite" title="invite the other player" aria-label="invite">🔗<span class="lbl"> invite</span></button><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
         (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${i + 1}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
       ).join('')}</div></span><button id="wizard" title="choose your wizard" aria-label="choose your wizard">🧙<span class="lbl"> wizard</span> <span class="dim kbd">${WIZARD_KEY}</span></button><button id="rules" title="rules" aria-label="rules">📖<span class="lbl"> rules</span> <span class="dim kbd">b</span></button><button id="restart" title="restart" aria-label="restart">↻<span class="lbl"> restart</span> <span class="dim kbd">n</span></button><button id="leave" title="leave" aria-label="leave">🚪<span class="lbl"> leave</span> <span class="dim kbd">${LEAVE_KEY}</span></button></div>
@@ -616,10 +615,7 @@ function bookHtml(page: BookPage) {
 /** Everything but the canvases, rebuilt when something changed. */
 function renderText(playing: boolean) {
   const l = link!
-  const r = l.room!
   const g = l.duel
-  const role = l.spectating ? 'watching' : r.role
-  set('title', `Room ${esc(r.code)} <span class="dim meta"><span class="sep">· </span>${l.conn} · ${role} · you are ${esc(l.name)}</span>`)
   const live = l.livePeers()
   set('peers', live.length ? `with: ${live.map(([, p]) => esc(p.name)).join(', ')}` : 'waiting for the other player…')
   set('round', `<b>${playing ? `round ${g.round - 1}…` : g.winner ? `${esc(l.nameOf(g.winner))} wins!` : `round ${g.round}`}</b>`)
