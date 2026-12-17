@@ -224,7 +224,7 @@ function lobby() {
   document.body.classList.remove('log-open')
   const code = decodeURIComponent(location.hash.slice(1))
   app.innerHTML = `
-    <h1>⚔ wizard duel</h1>
+    <h1 class="title"><span class="spark">✦</span><span class="title-text">Wizard Duel</span><span class="spark">✦</span></h1>
     <p class="dim">Two wizards, one room code: host, send the link, duel.</p>
     <div class="lobby">
       <label class="card">Your name
@@ -276,12 +276,12 @@ function room() {
   hover = null
   holdMine()
   app.innerHTML = `
+    <h1 class="title"><span class="spark">✦</span><span class="title-text">Wizard Duel</span><span class="spark">✦</span></h1>
     <div class="row spread">
       <div class="row" id="hdr"><button id="invite" title="invite the other player" aria-label="invite">🔗<span class="lbl"> invite</span></button><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
         (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${(i + 1) % 10}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
       ).join('')}</div></span><button id="wizard" title="choose your wizard" aria-label="choose your wizard">🧙<span class="lbl"> wizard</span> <span class="dim kbd">${WIZARD_KEY}</span></button><button id="rules" title="rules" aria-label="rules">📖<span class="lbl"> rules</span> <span class="dim kbd">b</span></button><button id="restart" title="restart" aria-label="restart">↻<span class="lbl"> restart</span> <span class="dim kbd">n</span></button><button id="logbtn" class="phone-only" title="log" aria-label="log">📜</button><button id="leave" title="leave" aria-label="leave">🚪<span class="lbl"> leave</span> <span class="dim kbd">${LEAVE_KEY}</span></button></div>
     </div>
-    <div id="round"></div>
     <div class="duel">
     <div class="arena">
     <canvas id="stage"></canvas>
@@ -631,12 +631,14 @@ function bookHtml() {
 function renderText(playing: boolean) {
   const l = link!
   const g = l.duel
-  set('round', `<b>${playing ? `round ${g.round - 1}…` : g.winner ? `${esc(l.nameOf(g.winner))} wins!` : `round ${g.round}`}</b>`)
   // The tour's wild-magic step shows a sample blizzard and its banner.
   const event = touring && TOUR_STEPS[touring.step]?.chaos ? 'blizzard' : chaosNow(g, playing)
   set(
     'banner',
-    event
+    // Once the last blow has landed, the slot names the victor.
+    !playing && g.winner !== undefined
+      ? `<div class="banner won"><b>🏆 ${esc(l.nameOf(g.winner))} wins!</b></div>`
+      : event
       ? `<div class="banner" style="border-color:${CHAOS_LOOK[event].color}"><b style="color:${CHAOS_LOOK[event].color}">${CHAOS_LOOK[event].icon} ${esc(CHAOS_INFO[event].name)}</b><br>${esc(CHAOS_INFO[event].effect)}</div>`
       : '',
   )
