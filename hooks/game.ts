@@ -369,7 +369,9 @@ export function maybeChaos(duel: Duel, rand: () => number): Duel {
 /** Chaos `event` strikes at the start of the duel's round: the same for both players, never a hit. */
 export function strike(duel: Duel, event: ChaosEvent): Duel {
   const entries = Object.entries(duel.players)
-  const before = Object.fromEntries(entries.map(([id, p]) => [id, { life: p.life, mana: p.mana }]))
+  const before = Object.fromEntries(
+    entries.map(([id, p]) => [id, { life: p.life, mana: p.mana, shieldCooldown: p.shieldCooldown, drainCooldown: p.drainCooldown, healCooldown: p.healCooldown, avatarCooldown: p.avatarCooldown }]),
+  )
   const average = Math.ceil(entries.reduce((n, [, p]) => n + p.mana, 0) / Math.max(1, entries.length))
   const hit = (p: Player): Player => {
     switch (event) {

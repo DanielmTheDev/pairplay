@@ -32,8 +32,8 @@ export type Chaos = {
   event: ChaosEvent
   round: number
   until: number
-  /** Life and mana just before it struck, for the stage to change them on cue. */
-  before: Record<string, { life: number; mana: number }>
+  /** Life, mana and cooldowns just before it struck, for the stage and the cards to change them on cue. */
+  before: Record<string, { life: number; mana: number } & Partial<Pick<Player, 'shieldCooldown' | 'drainCooldown' | 'healCooldown' | 'avatarCooldown'>>>
 }
 
 /** A resolved round. At most one player is hit: `loser`, for `dmg`. */

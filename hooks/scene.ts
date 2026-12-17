@@ -1114,7 +1114,7 @@ export function drawStage(duel: Duel, width: number, view: StageView): Uint32Arr
   // Chaos that struck this round: until it lands, life and mana are as it found them.
   const struck = duel.chaos && duel.chaos.round === duel.round && duel.winner === undefined ? duel.chaos : undefined
   const ct = struck ? view.chaosT : undefined
-  const early = !!struck && (playing || (ct !== undefined && ct < CHAOS_SWITCH))
+  const early = chaosAhead(duel, view)
   const was = (side: Side) => (early ? struck!.before[id[side]!] : undefined)
   const shownMana = (side: Side) => was(side)?.mana ?? duel.players[id[side]!]!.mana
   /** Life as the round shows it at `t`: a hit lands at PUSH_END, a heal at CLASH_END. */
@@ -1404,6 +1404,25 @@ export const CHAOS_MS = 4200
 const CHAOS_EFFECT = 2600
 /** When life and mana change over to the struck values. */
 const CHAOS_SWITCH = 3300
+
+/** Whether chaos struck this round but has yet to land: the round before still plays, or the event is still coming. */
+function chaosAhead(duel: Duel, view: StageView) {
+  const c = duel.chaos
+  if (!c || c.round !== duel.round || duel.winner !== undefined) return false
+  const playing = view.t !== undefined && duel.last !== undefined
+  return playing || (view.chaosT !== undefined && view.chaosT < CHAOS_SWITCH)
+}
+
+/**
+ * The duel as the cards should show it: until the chaos that struck this round lands on the stage,
+ * the mana, cooldowns and costs from before it, so the hand gives nothing away.
+ */
+export function cardsDuel(duel: Duel, view: StageView): Duel {
+  if (!chaosAhead(duel, view)) return duel
+  const { chaos, ...rest } = duel
+  const players = Object.fromEntries(Object.entries(duel.players).map(([id, p]) => [id, { ...p, ...chaos!.before[id] }]))
+  return { ...rest, players }
+}
 
 type Geo = {
   w: number

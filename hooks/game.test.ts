@@ -446,11 +446,17 @@ test('chaos: never two rounds in a row, never over a lasting one', async () => {
   expect(maybeChaos(at(7, { chaosCount: 1, chaos: volcano }), dice(0, 0)).chaos?.round).toBe(7)
 })
 
-test('chaos: strikes as a round resolves, and remembers life and mana from before', async () => {
+test('chaos: strikes as a round resolves, and remembers life, mana and cooldowns from before', async () => {
   let s = round(start(), 'charge', 'charge')
   s = round(s, 'shield', 'shield', dice(0, CHAOS_EVENTS.indexOf('blizzard') / CHAOS_EVENTS.length))
   expect(s.duel.round).toBe(3)
-  expect(s.duel.chaos).toEqual({ event: 'blizzard', round: 3, until: 3, before: { h: { life: 3, mana: 2 }, g: { life: 3, mana: 2 } } })
+  // A blizzard leaves the cooldowns alone: before them, as now.
+  const was = (id: string) => {
+    const p = s.duel.players[id]!
+    return { life: 3, mana: 2, shieldCooldown: p.shieldCooldown, drainCooldown: p.drainCooldown, healCooldown: p.healCooldown, avatarCooldown: p.avatarCooldown }
+  }
+  expect(s.duel.players.h!.shieldCooldown).toBeGreaterThan(0)
+  expect(s.duel.chaos).toEqual({ event: 'blizzard', round: 3, until: 3, before: { h: was('h'), g: was('g') } })
   expect(lm(s, 'h')).toEqual([3, 0])
   expect(lm(s, 'g')).toEqual([3, 0])
 })

@@ -26,6 +26,7 @@ import {
   HEADS,
   headShade,
   emoteArt,
+  cardsDuel,
   lookColor,
   drawPortrait,
   PORTRAIT_W,
@@ -516,6 +517,33 @@ test('chaos: mana changes on cue, once the world has struck', async () => {
   // The round before it still plays with the old values.
   const played = { ...d, last: { round: 3, picks: { h: 'shield', g: 'shield' }, loser: null, dmg: 0, stole: false, healed: {}, buffed: [] } } satisfies Duel
   expect(count(drawStage(played, W, view({ t: 500 })), COLORS.gem[1], underL)).toBe(4)
+})
+
+test('chaos: the cards keep the old mana, costs and cooldowns until the event has struck, like the stage', async () => {
+  const d = struck('blizzard', { players: { h: P('dani', { mana: 0 }), g: P('caren', { mana: 0 }) } })
+  const played = { ...d, last: { round: 3, picks: { h: 'shield', g: 'shield' }, loser: null, dmg: 0, stole: false, healed: {}, buffed: [] } } satisfies Duel
+  // While the round plays, and early in the event: as before it.
+  for (const v of [view({ t: 500 }), view({ chaosT: 500 })]) {
+    const seen = cardsDuel(played, v)
+    expect(seen.players.h!.mana).toBe(1)
+    expect(seen.chaos).toBeUndefined()
+  }
+  // Once it has struck, and after: as it left them.
+  for (const v of [view({ chaosT: 3500 }), view()]) expect(cardsDuel(played, v)).toBe(played)
+  // A rift's fresh cooldowns wait their turn too.
+  const rift = struck('rift', {
+    players: { h: P('dani', { mana: 3, shieldCooldown: 0 }), g: P('caren', { mana: 3 }) },
+    chaos: { event: 'rift', round: 4, until: 4, before: { h: { life: 3, mana: 3, shieldCooldown: 2, drainCooldown: 0, healCooldown: 4, avatarCooldown: 0 }, g: { life: 3, mana: 3 } } },
+  })
+  const early = cardsDuel(rift, view({ chaosT: 500 })).players.h!
+  expect([early.shieldCooldown, early.healCooldown]).toEqual([2, 4])
+  // Volcano: no flaming frames, no dearer elements, until it erupts.
+  const volcano = struck('volcano')
+  const fire = (dd: Duel, v: StageView) => {
+    const seen = cardsDuel(dd, v)
+    return drawCards(['fire'], seen.players.h, 0, { duel: seen }).join()
+  }
+  expect(fire(volcano, view({ chaosT: 500 }))).toBe(drawCards(['fire'], { ...volcano.players.h!, mana: 1 }, 0, { duel: { ...volcano, chaos: undefined } }).join())
 })
 
 test('chaos: healing rain gives the heart back on cue', async () => {

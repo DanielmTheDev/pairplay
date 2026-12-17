@@ -17,6 +17,7 @@ import {
   SPRITE_TOP,
   STAGE_PX_H,
   drawCards,
+  cardsDuel,
   drawPortrait,
   drawRematch,
   drawRuleCards,
@@ -762,12 +763,14 @@ function frame() {
     const emote = EMOTES[Math.floor(since / EMOTE_MS) % EMOTES.length]!
     blit(stage, drawStage(g, STAGE_COLS, { ...view, emotes: { [link.me]: { emote, t: since % EMOTE_MS } } }), STAGE_COLS)
   } else if (stage) blit(stage, drawStage(g, STAGE_COLS, view), STAGE_COLS)
-  const you = g.players[link.me]
+  // The hand shows the duel as the stage does: chaos changes it only once the event has struck.
+  const seen = cardsDuel(g, view)
+  const you = seen.players[link.me]
   document.querySelectorAll<HTMLCanvasElement>('#play canvas.cards[data-row]').forEach(c => {
     const row = Number(c.dataset.row)
     const actions = layout.rows[row]?.map(x => x.action)
     if (!actions) return
-    blit(c, drawCards(actions, you, now, { duel: g }, hover?.row === row ? hover.i : -1, layout.cols), actions.length * layout.cols)
+    blit(c, drawCards(actions, you, now, { duel: seen }, hover?.row === row ? hover.i : -1, layout.cols), actions.length * layout.cols)
   })
   document.querySelectorAll<HTMLCanvasElement>('#book canvas.tile-card').forEach(c => blit(c, drawRuleCards([c.dataset.card as Action], now), CARD_COLS))
   const rematch = document.getElementById('rematch') as HTMLCanvasElement | null
