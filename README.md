@@ -42,6 +42,9 @@ easy, 💤 bored, ❤️ respect, 👊 bring it on, 😢 sad). An emote puts a b
 them (a hop, a lean, the staff raised) on both screens; it changes nothing in
 the duel.
 
+On a phone: tap the cards; the header shrinks to icons, the invite button opens
+the share sheet, and held sideways the stage sits beside the cards.
+
 ## Play
 
 | Player 1 | Player 2 |

@@ -14,7 +14,13 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 760px; margin: 0 auto; padding: 16px; }
+main {
+  max-width: 760px; margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, canvas, .swatch { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+canvas { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 h1 { font-size: 1.3rem; margin: 0 0 4px; }
 .dim { color: var(--dim); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -73,8 +79,11 @@ canvas { image-rendering: pixelated; display: block; }
 .banner { border: 1px solid; border-radius: 8px; padding: 4px 10px; margin: 6px 0; }
 .log { margin-top: 10px; font-size: .9rem; max-height: 12em; overflow-y: auto; }
 .log .chat b { color: #7fd8ff; }
-.invite { font-size: .85rem; }
-.invite code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; }
+.invite { font-size: .85rem; display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.invite code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite button { flex: none; padding: 3px 10px; }
+.say { margin-top: 8px; }
+.pass { margin-top: 6px; }
 .rules p { margin: .2em 0; min-height: 1em; white-space: pre-wrap; }
 .tabs button.on { border-color: var(--gold); }
 /* The first-time tour: a spotlight on the page, a dialog beside it. */
@@ -105,6 +114,7 @@ canvas { image-rendering: pixelated; display: block; }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--panel); border: 1px solid var(--gold); border-radius: 8px; padding: 8px 14px; transition: opacity .2s, transform .2s; z-index: 20;
+  width: max-content; max-width: calc(100vw - 24px);
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
@@ -126,3 +136,79 @@ canvas { image-rendering: pixelated; display: block; }
 .emotes .key { position: absolute; top: 3px; left: 5px; font-size: .6rem; color: var(--dim); }
 @keyframes emotes-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .emotes, .emotes button { animation: none; transition: none; } }
+
+/* ─── phones ─────────────────────────────────────────────────────────────── */
+/* A touch screen has no keys to hint at. */
+@media (hover: none) and (pointer: coarse) {
+  .kbd { display: none; }
+  button { min-height: 40px; }
+  .swatch { min-height: 0; }
+  .keys span { padding-top: 2px; }
+}
+@media (max-width: 560px) {
+  main { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-top: max(10px, env(safe-area-inset-top)); }
+  h1 { font-size: 1.05rem; }
+  h1 .meta .sep { display: none; }
+  h1 .meta { display: block; font-size: .72rem; font-weight: normal; margin-top: 2px; }
+  #hdr { width: 100%; gap: 6px; flex-wrap: nowrap; }
+  #hdr > button, #hdr .emote-wrap { flex: 1; }
+  #hdr button { width: 100%; padding: 6px 0; font-size: 1.15rem; line-height: 1; }
+  #hdr .lbl, #hdr .kbd { display: none; }
+  #peers, #round { font-size: .85rem; }
+  .players { font-size: .85rem; gap: 4px 8px; }
+  .players > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+  .players .right { justify-content: flex-end; }
+  .chips { margin: 0; }
+  .keys span { font-size: .72rem; }
+  .pass { width: 100%; }
+  .log { font-size: .8rem; max-height: 10em; }
+  .say button { flex: none; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .tabs button { flex: none; }
+  /* The emote menu: a sheet along the bottom, under the thumb. */
+  .emotes {
+    position: fixed; top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(4, minmax(0, 1fr)); animation-name: emotes-up;
+  }
+  .emotes .label { white-space: normal; text-align: center; line-height: 1.1; }
+  .toast { font-size: .82rem; top: max(12px, env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); width: max-content; max-width: calc(100vw - 24px); }
+  .toast.on { transform: translate(-50%, 0); }
+  .sheet { padding: 12px; }
+  .swatches { grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; }
+  .swatch { width: 100%; height: auto; aspect-ratio: 1; }
+  .picks { width: 100%; }
+}
+@keyframes emotes-up { from { opacity: 0; transform: translateY(12px); } }
+/* A phone on its side: the stage and the cards fit the short screen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  main { max-width: min(760px, 150vh); }
+}
+/* Sideways: the stage on the left, the cards and the log beside it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  main { max-width: none; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  main > .row.spread { flex-wrap: nowrap; }
+  h1 { font-size: 1rem; white-space: nowrap; }
+  h1 .meta { font-size: .72rem; font-weight: normal; }
+  #hdr { gap: 4px; flex-wrap: nowrap; }
+  #hdr button { padding: 4px 10px; min-height: 34px; font-size: 1.05rem; line-height: 1; }
+  #hdr .lbl, #hdr .kbd { display: none; }
+  .invite { font-size: .75rem; margin: 2px 0; }
+  .invite button { min-height: 30px; }
+  #peers, #round { display: inline-block; font-size: .8rem; margin-right: 10px; }
+  .duel { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .players { font-size: .8rem; }
+  .keys span { font-size: .7rem; }
+  .pass { width: 100%; min-height: 34px; }
+  .log { font-size: .75rem; max-height: 7em; }
+  .say input, .say button { min-height: 34px; padding: 4px 8px; }
+  .emotes { position: fixed; top: auto; left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  .toast { font-size: .8rem; }
+  .sheet { width: min(100%, 760px); padding: 10px 14px; gap: 8px; }
+  .picker { grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
+  .portrait.big { width: 90px; }
+  .figures { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+  .figure { padding: 3px 1px; min-height: 0; }
+  .portrait:not(.big) { width: 100%; max-width: 40px; }
+  .swatches { grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; }
+  .swatch { width: 100%; height: auto; aspect-ratio: 1; min-height: 0; }
+}
