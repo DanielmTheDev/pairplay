@@ -55,6 +55,8 @@ const SESSION_KEY = 'wizard-duel.session'
 const LOOK_KEY = 'wizard-duel.look'
 
 const STAGE_COLS = stageColumns(64)
+/** The pixel title, its pixels as big as the stage's: as wide, in columns, against the stage's width. */
+const TITLE_HTML = `<h1 class="title"><canvas class="title-px" aria-hidden="true" style="width:${((100 * TITLE_COLS) / STAGE_COLS).toFixed(2)}%"></canvas><span class="sr">Wizard Duel</span></h1>`
 const PER_ROW = 4
 /** The wizards stand this far in from the edges, this wide (scene.ts). */
 const WIZARD_IN = 2
@@ -112,6 +114,7 @@ addEventListener('pagehide', () => {
 let link: Link | undefined
 let rulesPage: number | null = null
 let hover: { row: number; i: number } | null = null
+let rematchLit = false
 let dirty = true
 let picking = false
 /** The emote menu is open. */
@@ -226,7 +229,7 @@ function lobby() {
   document.body.classList.remove('log-open')
   const code = decodeURIComponent(location.hash.slice(1))
   app.innerHTML = `
-    <h1 class="title"><canvas class="title-px" aria-hidden="true"></canvas><span class="sr">Wizard Duel</span></h1>
+    ${TITLE_HTML}
     <p class="dim">Two wizards, one room code: host, send the link, duel.</p>
     <div class="lobby">
       <label class="card">Your name
@@ -278,7 +281,7 @@ function room() {
   hover = null
   holdMine()
   app.innerHTML = `
-    <h1 class="title"><canvas class="title-px" aria-hidden="true"></canvas><span class="sr">Wizard Duel</span></h1>
+    ${TITLE_HTML}
     <div class="row spread">
       <div class="row" id="hdr"><button id="invite" title="invite the other player" aria-label="invite">🔗<span class="lbl"> invite</span></button><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
         (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${(i + 1) % 10}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
@@ -652,11 +655,12 @@ function renderText(playing: boolean) {
       .map(([id, p]) => {
         const left = id === ids[0]
         const color = lookColor(p.look) ?? (left ? 'var(--host)' : 'var(--guest)')
-        const state = playing || g.winner ? '' : p.picked ? '✦' : '…'
+        const state = playing || g.winner || !p.picked ? '' : '✦'
         // Mana shows under the wizard already; a long name wraps, always shown whole.
-        const name = `<b class="pname" style="color:${color}" title="${esc(p.name)}">${esc(p.name)}</b>${id === l.me ? ' <span class="dim you">(you)</span>' : ''}`
-        const rest = `<span class="dim">${state}</span><span class="chips">${cooldownChips(p)}</span>`
-        return `<div class="${left ? 'left' : 'right'}">${name} ${rest}</div>`
+        const name = `<b class="pname" style="color:${color}" title="${esc(p.name)}">${esc(p.name)}</b>`
+        const chips = cooldownChips(p)
+        const rest = (state ? `<span class="dim">${state}</span>` : '') + (chips ? `<span class="chips">${chips}</span>` : '')
+        return `<div class="${left ? 'left' : 'right'}">${name}${rest}</div>`
       })
       .join(''),
   )
@@ -702,10 +706,15 @@ function renderText(playing: boolean) {
   } else {
     set('book', '')
     if (g.winner !== undefined) {
-      set('play', `<canvas id="rematch" class="cards" style="width:${pct(REMATCH_COLS)}"></canvas><button id="again">⚔ rematch <span class="dim kbd">r</span></button>`)
-      const again = () => void cast('rematch')
-      document.getElementById('again')!.onclick = again
-      document.getElementById('rematch')!.onclick = again
+      set(
+        'play',
+        `<canvas id="rematch" class="cards" style="width:${pct(REMATCH_COLS)}"></canvas><div class="keys" style="width:${pct(REMATCH_COLS)}"><span style="width:100%;color:var(--text)"><span class="kbd">r </span>rematch</span></div>`,
+      )
+      const card = document.getElementById('rematch')!
+      // As an action card: lit under the mouse, not after a tap.
+      card.onpointermove = e => (rematchLit = e.pointerType === 'mouse')
+      card.onpointerleave = () => (rematchLit = false)
+      card.onclick = () => void cast('rematch')
     } else {
       // As wide as the stage: one row of eight, or two of four when the page is narrow.
       const keys = (row: typeof CARDS) =>
@@ -786,7 +795,8 @@ function frame() {
   })
   document.querySelectorAll<HTMLCanvasElement>('#book canvas.tile-card').forEach(c => blit(c, drawRuleCards([c.dataset.card as Action], now), CARD_COLS))
   const rematch = document.getElementById('rematch') as HTMLCanvasElement | null
-  if (rematch) blit(rematch, drawRematch(now, false), REMATCH_COLS)
+  if (rematch) blit(rematch, drawRematch(now, rematchLit), REMATCH_COLS)
+  else rematchLit = false
   renderTour()
 }
 

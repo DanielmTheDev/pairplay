@@ -1,34 +1,33 @@
 // The game's name as pixel art: gilded block letters with a molten extrusion, an ink
 // outline, a glint that sweeps through and sparks that twinkle.
 
-/** Seven-row block letters, two pixels thick. */
+/** Five-row letters, one pixel thick: as coarse as the stage's own pixels. */
 const LETTERS: Record<string, string[]> = {
-  W: ['XX...XX', 'XX...XX', 'XX...XX', 'XX.X.XX', 'XXXXXXX', 'XXX.XXX', 'XX...XX'],
-  I: ['XXXX', '.XX.', '.XX.', '.XX.', '.XX.', '.XX.', 'XXXX'],
-  Z: ['XXXXXX', '....XX', '...XX.', '..XX..', '.XX...', 'XX....', 'XXXXXX'],
-  A: ['.XXXX.', 'XX..XX', 'XX..XX', 'XXXXXX', 'XX..XX', 'XX..XX', 'XX..XX'],
-  R: ['XXXXX.', 'XX..XX', 'XX..XX', 'XXXXX.', 'XX.XX.', 'XX..XX', 'XX..XX'],
-  D: ['XXXXX.', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XXXXX.'],
-  U: ['XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', 'XX..XX', '.XXXX.'],
-  E: ['XXXXXX', 'XX....', 'XX....', 'XXXXX.', 'XX....', 'XX....', 'XXXXXX'],
-  L: ['XX....', 'XX....', 'XX....', 'XX....', 'XX....', 'XX....', 'XXXXXX'],
+  W: ['X...X', 'X...X', 'X.X.X', 'XX.XX', 'X...X'],
+  I: ['XXX', '.X.', '.X.', '.X.', 'XXX'],
+  Z: ['XXXX', '...X', '.XX.', 'X...', 'XXXX'],
+  A: ['.XX.', 'X..X', 'XXXX', 'X..X', 'X..X'],
+  R: ['XXX.', 'X..X', 'XXX.', 'X.X.', 'X..X'],
+  D: ['XXX.', 'X..X', 'X..X', 'X..X', 'XXX.'],
+  U: ['X..X', 'X..X', 'X..X', 'X..X', '.XX.'],
+  E: ['XXXX', 'X...', 'XXX.', 'X...', 'XXXX'],
+  L: ['X...', 'X...', 'X...', 'X...', 'XXXX'],
 }
 
 const TEXT = 'WIZARD DUEL'
-const ROWS = 7
+const ROWS = 5
 const GAP = 1
-const SPACE = 4
+const SPACE = 3
 /** Room around the letters for the outline, the extrusion, the glow and the sparks. */
-const PAD_X = 7
-const PAD_TOP = 4
-const PAD_BOTTOM = 5
-const EXTRUDE = 2
+const PAD_X = 4
+const PAD_TOP = 3
+const PAD_BOTTOM = 3
+const EXTRUDE = 1
 
 export const TITLE_INK = {
   /** Top to bottom, light to deep: one per letter row. */
-  gold: [0xfff7d0, 0xffe680, 0xffd34d, 0xffbf2e, 0xf5a020, 0xe08518, 0xc76a12],
+  gold: [0xfff2b0, 0xffd34d, 0xffbf2e, 0xf09a1e, 0xd27414],
   extrude: 0x8a3b0c,
-  extrudeDeep: 0x5a2208,
   outline: 0x24103f,
   glint: 0xffffff,
   spark: 0xffe680,
@@ -57,11 +56,11 @@ const LETTER_ROW = (() => {
 
 /** Where sparks may flash: just outside the letters, spread along the title. */
 const SPARKS = [
-  { x: 3, y: 4, phase: 0 },
+  { x: 1, y: 3, phase: 0 },
   { x: Math.round(TITLE_COLS * 0.27), y: 1, phase: 700 },
   { x: Math.round(TITLE_COLS * 0.55), y: HEIGHT - 2, phase: 1400 },
   { x: Math.round(TITLE_COLS * 0.78), y: 1, phase: 350 },
-  { x: TITLE_COLS - 4, y: HEIGHT - 5, phase: 1050 },
+  { x: TITLE_COLS - 2, y: HEIGHT - 4, phase: 1050 },
 ]
 const SPARK_MS = 2100
 const GLINT_MS = 3600
@@ -71,7 +70,7 @@ export function drawTitle(now: number): Uint32Array {
   const W = TITLE_COLS
   const px = new Uint32Array(W * HEIGHT)
   const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < W && y < HEIGHT ? LETTER_ROW[y * W + x]! : -1)
-  const solid = (x: number, y: number) => at(x, y) >= 0 || (at(x, y - 1) >= 0 || at(x, y - 2) >= 0)
+  const solid = (x: number, y: number) => at(x, y) >= 0 || at(x, y - 1) >= 0
   // The glint: a slanted band of light crossing left to right, then a pause.
   const sweep = ((now % GLINT_MS) / GLINT_MS) * (W + 40) - 20
   for (let y = 0; y < HEIGHT; y++) {
@@ -80,10 +79,10 @@ export function drawTitle(now: number): Uint32Array {
       const i = y * W + x
       if (row >= 0) {
         const band = x + (ROWS - row) * 0.6 - sweep
-        px[i] = band > -1.2 && band < 1.2 ? TITLE_INK.glint : band > -2.5 && band < 2.5 ? TITLE_INK.gold[0]! : TITLE_INK.gold[row]!
-      } else if (at(x, y - 1) >= 0 || at(x, y - 2) >= 0) {
-        // The extrusion under each letter: molten, darker the deeper.
-        px[i] = at(x, y - 1) >= 0 ? TITLE_INK.extrude : TITLE_INK.extrudeDeep
+        px[i] = band > -0.8 && band < 0.8 ? TITLE_INK.glint : TITLE_INK.gold[row]!
+      } else if (at(x, y - 1) >= 0) {
+        // The extrusion under each letter: molten.
+        px[i] = TITLE_INK.extrude
       }
     }
   }
@@ -98,7 +97,7 @@ export function drawTitle(now: number): Uint32Array {
   // Sparks: a four-pointed star that grows and fades.
   for (const s of SPARKS) {
     const k = ((now + s.phase) % SPARK_MS) / SPARK_MS
-    const size = k < 0.12 ? 0 : k < 0.24 ? 1 : k < 0.36 ? 2 : k < 0.48 ? 1 : 0
+    const size = k < 0.15 ? 0 : k < 0.45 ? 1 : 0
     if (!size) continue
     const put = (x: number, y: number, c: number) => x >= 0 && y >= 0 && x < W && y < HEIGHT && !(LETTER_ROW[y * W + x]! >= 0) && (px[y * W + x] = c)
     put(s.x, s.y, TITLE_INK.sparkCore)

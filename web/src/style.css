@@ -44,9 +44,9 @@ canvas { image-rendering: pixelated; display: block; }
 .players { margin: 6px 0; display: flex; justify-content: space-between; gap: 12px; }
 .players > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; min-width: 0; flex: 0 1 50%; }
 .players .pname { overflow-wrap: anywhere; min-width: 0; }
-.players .you, .players .chips { flex: none; }
-/* Mirrored: the name hugs the right edge, the rest to its left, wrapping under it. */
-.players .right { margin-left: auto; flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
+.players .chips { flex: none; }
+/* The name first on both sides, its markers after it; the right one hugs the right edge. */
+.players .right { margin-left: auto; justify-content: flex-end; text-align: right; }
 .ask { border: 1px dashed var(--gold); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
 .overlay[hidden] { display: none; }
 .overlay { position: fixed; inset: 0; background: rgba(6, 8, 18, .86); display: grid; place-items: center; padding: 16px; z-index: 5; }
@@ -308,7 +308,7 @@ canvas { image-rendering: pixelated; display: block; }
 
 /* The title: the game's name in pixel art, drawn by title.ts, with room above and below. */
 .title { display: flex; justify-content: center; margin: 14px 0 12px; }
-.title-px { width: min(560px, 94%); image-rendering: pixelated; }
+.title-px { image-rendering: pixelated; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (orientation: landscape) and (max-height: 520px) { .title { margin: 4px 0 4px; } .title-px { width: auto; height: 34px; } }
+@media (orientation: landscape) and (max-height: 520px) { .title { margin: 4px 0 4px; } .title-px { width: auto !important; height: 30px; } }
 .banner.won { text-align: center; border-color: #ffd34d; color: #ffd34d; font-size: 1.05em; box-shadow: 0 0 12px rgba(255, 196, 70, .25); }
