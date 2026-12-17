@@ -36,7 +36,8 @@ export type Command =
 export function shortcut(key: string, s: { rules: boolean; over: boolean; pages?: number; restartAsked?: boolean; emotes?: boolean }): Command | null {
   if (s.emotes) {
     if (key === 'Escape' || key.toLowerCase() === EMOTE_KEY) return { kind: 'emotes' }
-    const e = /^[1-9]$/.test(key) ? EMOTES[Number(key) - 1] : undefined
+    // 1–9, then 0 for the tenth, as on the keyboard.
+    const e = /^[0-9]$/.test(key) ? EMOTES[(Number(key) + 9) % 10] : undefined
     return e ? { kind: 'emote', emote: e } : null
   }
   const k = key.toLowerCase()

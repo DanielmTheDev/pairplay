@@ -38,8 +38,8 @@ room a terminal player hosts: browser and Claude Code players share rooms.
 
 In the browser: hosting copies the invite link, and 🔗 invite copies it again
 (or opens the share sheet on a phone). There is no chat and no pass. `w`
-chooses your wizard, `l` leaves, `e` opens the emotes (1–8: 🖕 rude, 😂 laugh, 👏 good game, 😏 too
-easy, 💤 bored, ❤️ respect, 👊 bring it on, 😢 sad). An emote puts a bubble over your wizard and moves
+chooses your wizard, `l` leaves, `e` opens the emotes (1–9, 0: 🖕 rude, 😂 laugh, 👏 good game, 😏 too
+easy, 💤 bored, ❤️ respect, 👊 bring it on, 😢 sad, 🕺 victory dance, 👀 side eye). An emote puts a bubble over your wizard and moves
 them (a hop, a lean, the staff raised) on both screens; it changes nothing in
 the duel.
 

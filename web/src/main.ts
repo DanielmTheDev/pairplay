@@ -2,7 +2,7 @@
 // same scene code the terminal pane draws; the link speaks the same protocol.
 
 import type { Action, Conn, Look } from '../../types'
-import { CHAOS_INFO, MAX_MANA, chaosNow, isLook, legal, type Intent } from '../../hooks/game'
+import { CHAOS_INFO, chaosNow, isLook, legal, type Intent } from '../../hooks/game'
 import { normalizeRoomCode, publishUrl } from '../../hooks/protocol'
 import { CHAOS_LOOK, RULE_BOOK, type BookItem, type BookPage } from '../../hooks/rules'
 import {
@@ -36,6 +36,7 @@ import { entryHtml, esc } from './log'
 import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
 import { connect } from './ws'
+import { swatchHex } from './swatch'
 import { shareInvite } from './share'
 
 const DEFAULT_RELAY = 'https://pairplay-relay.dadamuck.workers.dev'
@@ -221,6 +222,7 @@ function setHash(code: string | null) {
 // ─── lobby ──────────────────────────────────────────────────────────────────
 
 function lobby() {
+  document.body.classList.remove('log-open')
   const code = decodeURIComponent(location.hash.slice(1))
   app.innerHTML = `
     <h1>⚔ pairplay <span class="dim">· mana duel</span></h1>
@@ -277,10 +279,9 @@ function room() {
   app.innerHTML = `
     <div class="row spread">
       <div class="row" id="hdr"><button id="invite" title="invite the other player" aria-label="invite">🔗<span class="lbl"> invite</span></button><span class="emote-wrap"><button id="emote" title="emotes" aria-label="emotes">😀<span class="lbl"> emote</span> <span class="dim kbd">${EMOTE_KEY}</span></button><div id="emotes" class="emotes" hidden>${EMOTES.map(
-        (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${i + 1}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
-      ).join('')}</div></span><button id="wizard" title="choose your wizard" aria-label="choose your wizard">🧙<span class="lbl"> wizard</span> <span class="dim kbd">${WIZARD_KEY}</span></button><button id="rules" title="rules" aria-label="rules">📖<span class="lbl"> rules</span> <span class="dim kbd">b</span></button><button id="restart" title="restart" aria-label="restart">↻<span class="lbl"> restart</span> <span class="dim kbd">n</span></button><button id="leave" title="leave" aria-label="leave">🚪<span class="lbl"> leave</span> <span class="dim kbd">${LEAVE_KEY}</span></button></div>
+        (e, i) => `<button data-emote="${e}" title="${esc(EMOTE_INFO[e].label)}"><span class="key kbd">${(i + 1) % 10}</span><span class="big">${EMOTE_INFO[e].emoji}</span><span class="label">${esc(EMOTE_INFO[e].label)}</span></button>`,
+      ).join('')}</div></span><button id="wizard" title="choose your wizard" aria-label="choose your wizard">🧙<span class="lbl"> wizard</span> <span class="dim kbd">${WIZARD_KEY}</span></button><button id="rules" title="rules" aria-label="rules">📖<span class="lbl"> rules</span> <span class="dim kbd">b</span></button><button id="restart" title="restart" aria-label="restart">↻<span class="lbl"> restart</span> <span class="dim kbd">n</span></button><button id="logbtn" class="phone-only" title="log" aria-label="log">📜</button><button id="leave" title="leave" aria-label="leave">🚪<span class="lbl"> leave</span> <span class="dim kbd">${LEAVE_KEY}</span></button></div>
     </div>
-    <div id="peers" class="dim"></div>
     <div id="round"></div>
     <div class="duel">
     <div class="arena">
@@ -293,7 +294,7 @@ function room() {
     <div id="play"></div>
     <div id="book"></div>
     <div id="flash" class="dim"></div>
-    <div id="log" class="log"></div>
+    <div id="logbox" class="logbox" role="dialog" aria-label="log"><div class="logbox-head"><b>📜 log</b><button id="log-close" aria-label="close the log">✕</button></div><div id="log" class="log"></div></div>
     </div>
     </div>
     <div id="picker" class="overlay" hidden></div>
@@ -306,6 +307,8 @@ function room() {
     else flash = 'only the two wizards choose a look'
     dirty = true
   }
+  document.getElementById('logbtn')!.onclick = () => toggleLog(true)
+  document.getElementById('log-close')!.onclick = () => toggleLog(false)
   document.getElementById('invite')!.onclick = () => link?.room && void sendInvite(link.room.code)
   document.getElementById('emote')!.onclick = e => {
     e.stopPropagation()
@@ -464,6 +467,13 @@ function leave() {
   lobby()
 }
 
+/** On a phone the log hides behind a button and opens over the whole page. */
+function toggleLog(open: boolean) {
+  document.body.classList.toggle('log-open', open)
+  const log = document.getElementById('log')
+  if (open && log) log.scrollTop = log.scrollHeight
+}
+
 function toggleEmotes(open = !emoting) {
   emoting = open
   const menu = document.getElementById('emotes')
@@ -543,10 +553,9 @@ function closePicker() {
 function renderPicker(look: Look) {
   const el = document.getElementById('picker')
   if (!el) return
-  const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
   const circles = (list: number[], key: 'coat' | 'head') =>
     list
-      .map((c, i) => `<button class="swatch${i === look[key] ? ' on' : ''}" data-${key}="${i}" aria-pressed="${i === look[key]}" aria-label="${key} color ${i + 1}" style="background:${hex(c)}"></button>`)
+      .map((c, i) => `<button class="swatch${i === look[key] ? ' on' : ''}" data-${key}="${i}" aria-pressed="${i === look[key]}" aria-label="${key} color ${i + 1}" style="background:${swatchHex(key, c)}"></button>`)
       .join('')
   el.innerHTML = `
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title">
@@ -616,8 +625,6 @@ function bookHtml(page: BookPage) {
 function renderText(playing: boolean) {
   const l = link!
   const g = l.duel
-  const live = l.livePeers()
-  set('peers', live.length ? `with: ${live.map(([, p]) => esc(p.name)).join(', ')}` : 'waiting for the other player…')
   set('round', `<b>${playing ? `round ${g.round - 1}…` : g.winner ? `${esc(l.nameOf(g.winner))} wins!` : `round ${g.round}`}</b>`)
   // The tour's wild-magic step shows a sample blizzard and its banner.
   const event = touring && TOUR_STEPS[touring.step]?.chaos ? 'blizzard' : chaosNow(g, playing)
@@ -636,9 +643,9 @@ function renderText(playing: boolean) {
         const left = id === ids[0]
         const color = lookColor(p.look) ?? (left ? 'var(--host)' : 'var(--guest)')
         const state = playing || g.winner ? '' : p.picked ? '✦' : '…'
-        const mana = '◆'.repeat(Math.max(0, p.mana)) + '◇'.repeat(Math.max(0, MAX_MANA - p.mana))
-        const name = `<b style="color:${color}">${esc(p.name)}</b>${id === l.me ? ' <span class="dim">(you)</span>' : ''}`
-        const rest = `<span class="dim">${state}</span> <span class="mana">${mana}</span><span class="chips">${cooldownChips(p)}</span>`
+        // Mana shows under the wizard already; a long name is cut short, never wrapped.
+        const name = `<b class="pname" style="color:${color}" title="${esc(p.name)}">${esc(p.name)}</b>${id === l.me ? ' <span class="dim you">(you)</span>' : ''}`
+        const rest = `<span class="dim">${state}</span><span class="chips">${cooldownChips(p)}</span>`
         return `<div class="${left ? 'left' : 'right'}">${left ? `${name} ${rest}` : `${rest} ${name}`}</div>`
       })
       .join(''),
@@ -761,6 +768,7 @@ document.addEventListener('keydown', e => {
   if (!link?.room || e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as HTMLElement).tagName === 'INPUT') return
   const k = e.key.toLowerCase()
   if (picking) return void (k === 'escape' && closePicker())
+  if (document.body.classList.contains('log-open')) return void (k === 'escape' && toggleLog(false))
   // The tour takes the keys while it is up: arrows to move, Esc to skip.
   if (touring) {
     if (k === 'escape') endTour()

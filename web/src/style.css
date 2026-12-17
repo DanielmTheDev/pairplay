@@ -41,8 +41,11 @@ canvas { image-rendering: pixelated; display: block; }
 #play canvas.cards { width: 100%; }
 .keys { display: flex; }
 .keys span { text-align: center; color: var(--dim); font-size: .8rem; }
-.players { margin: 6px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.players .right { margin-left: auto; text-align: right; }
+.players { margin: 6px 0; display: flex; justify-content: space-between; gap: 12px; }
+.players > div { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 50%; }
+.players .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.players .you, .players .chips { flex: none; }
+.players .right { margin-left: auto; justify-content: flex-end; text-align: right; }
 .ask { border: 1px dashed var(--gold); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
 .overlay[hidden] { display: none; }
 .overlay { position: fixed; inset: 0; background: rgba(6, 8, 18, .86); display: grid; place-items: center; padding: 16px; z-index: 5; }
@@ -112,7 +115,7 @@ canvas { image-rendering: pixelated; display: block; }
 
 .emote-wrap { position: relative; }
 .emotes {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 5.2em); gap: 6px;
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 5.6em); gap: 6px;
   background: var(--panel); border: 1px solid #2a3355; border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
   animation: emotes-in .12s ease-out;
 }
@@ -124,7 +127,7 @@ canvas { image-rendering: pixelated; display: block; }
 .emotes button:hover { transform: translateY(-2px); }
 .emotes button:active { transform: scale(.94); }
 .emotes .big { font-size: 1.6rem; line-height: 1; }
-.emotes .label { font-size: .65rem; color: var(--dim); white-space: nowrap; }
+.emotes .label { font-size: .65rem; color: var(--dim); text-align: center; line-height: 1.1; }
 .emotes .key { position: absolute; top: 3px; left: 5px; font-size: .6rem; color: var(--dim); }
 @keyframes emotes-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .emotes, .emotes button { animation: none; transition: none; } }
@@ -143,10 +146,7 @@ canvas { image-rendering: pixelated; display: block; }
   #hdr > button, #hdr .emote-wrap { flex: 1; }
   #hdr button { width: 100%; padding: 6px 0; font-size: 1.15rem; line-height: 1; }
   #hdr .lbl, #hdr .kbd { display: none; }
-  #peers, #round { font-size: .85rem; }
   .players { font-size: .85rem; gap: 4px 8px; }
-  .players > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
-  .players .right { justify-content: flex-end; }
   .chips { margin: 0; }
   .keys span { font-size: .72rem; }
   .log { font-size: .8rem; max-height: 10em; }
@@ -176,7 +176,6 @@ canvas { image-rendering: pixelated; display: block; }
   #hdr { gap: 4px; flex-wrap: nowrap; }
   #hdr button { padding: 4px 10px; min-height: 34px; font-size: 1.05rem; line-height: 1; }
   #hdr .lbl, #hdr .kbd { display: none; }
-  #peers, #round { display: inline-block; font-size: .8rem; margin-right: 10px; }
   .duel { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
   .players { font-size: .8rem; }
   .keys span { font-size: .7rem; }
@@ -237,7 +236,6 @@ canvas { image-rendering: pixelated; display: block; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .book-tabs button { font-size: .72rem; }
 }
-#peers { margin-top: 6px; }
 #flash { font-size: .8rem; margin: 4px 0; min-height: 1.2em; }
 /* Phones: the buttons are a bar along the bottom, under the thumb; the emote menu opens at the top. */
 @media (max-width: 560px), (orientation: landscape) and (max-height: 520px) {
@@ -263,3 +261,42 @@ canvas { image-rendering: pixelated; display: block; }
   #hdr button { min-height: 36px; font-size: 1.05rem; }
   .emotes { left: auto; width: min(460px, calc(100vw - 16px)); }
 }
+/* The log: inline on a big screen; on a phone behind 📜, over the whole page when open. */
+.phone-only, .logbox-head { display: none; }
+#round { margin-top: 6px; }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 520px) {
+  #hdr .phone-only { display: block; }
+  .logbox { display: none; }
+  body.log-open .logbox {
+    display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 8; background: var(--bg);
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    animation: sheet-up .18s ease-out;
+  }
+  body.log-open .logbox-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #2a3355; }
+  body.log-open .logbox-head button { min-height: 40px; padding: 4px 14px; }
+  body.log-open .log { flex: 1; max-height: none; font-size: .85rem; margin-top: 6px; }
+  /* Room kept for a chaos banner, so the cards never jump when one strikes. */
+  #banner { min-height: 3.4em; font-size: .78rem; }
+  #banner .banner { margin: 4px 0; padding: 3px 8px; }
+  /* Everything that opens comes up from the bar: the emotes, the restart question, the wizard picker, the toast. */
+  .emotes { top: auto; bottom: calc(68px + env(safe-area-inset-bottom)); grid-template-columns: repeat(5, minmax(0, 1fr)); animation: sheet-up .15s ease-out; }
+  .emotes button { padding: 6px 2px 4px; }
+  .emotes .big { font-size: 1.4rem; }
+  .emotes .label { font-size: .6rem; }
+  #ask:not(:empty) { position: fixed; left: 8px; right: 8px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 4; }
+  #ask .ask { margin: 0; background: var(--panel); box-shadow: 0 -6px 18px rgba(0, 0, 0, .5); animation: sheet-up .15s ease-out; }
+  .toast { top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); }
+  .overlay { place-items: end center; padding: 0; }
+  .overlay .picker { grid-template-columns: 72px minmax(0, 1fr); justify-items: stretch; gap: 10px; }
+  .overlay .portrait.big { width: 72px; }
+  .overlay .figures { gap: 4px; }
+  .overlay .sheet { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); animation: sheet-up .18s ease-out; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .emotes { bottom: calc(54px + env(safe-area-inset-bottom)); left: auto; width: min(520px, calc(100vw - 16px)); }
+  #ask:not(:empty) { bottom: calc(54px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(60px + env(safe-area-inset-bottom)); }
+  #banner { min-height: 2.6em; }
+}
+@keyframes sheet-up { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .logbox, .emotes, #ask .ask, .overlay .sheet { animation: none !important; } }

@@ -305,7 +305,7 @@ test('emotes: not too often, not from a watcher, nothing made up', async () => {
   await flush()
   expect(await third.emote('rude')).toBe(false)
   clock.advance(5000)
-  await relay.publish(code, JSON.stringify({ v: 1, from: 'g', name: 'bob', type: 'emote', payload: { emote: 'dance', at: clock.now() } }))
+  await relay.publish(code, JSON.stringify({ v: 1, from: 'g', name: 'bob', type: 'emote', payload: { emote: 'moonwalk', at: clock.now() } }))
   await flush()
   expect(host.frame(clock.now()).view.emotes).toBeUndefined()
 })

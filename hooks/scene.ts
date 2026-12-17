@@ -33,7 +33,7 @@ const AVATAR_FLASH = 260
 const AVATAR_LIFT = 4
 const AVATAR_SPHERE = 0.8
 
-/** A speech bubble's pixel content per emote: X ink, R red, S skin, B a tear; letters come from GLYPHS. */
+/** A speech bubble's pixel content per emote: X ink, R red, S skin, B a tear, Y a face, W an eye's white; letters come from GLYPHS. */
 const EMOTE_ART: Record<Emote, string[] | string> = {
   rude: ['..XXX..', '..XSX..', '..XSX..', 'XXXSXXX', 'XSXSXSX', 'XSSSSSX', 'XSSSSSX', '.XSSSX.', '..XXX..'],
   laugh: 'HA',
@@ -42,7 +42,12 @@ const EMOTE_ART: Record<Emote, string[] | string> = {
   bored: 'ZZZ',
   love: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'],
   bring: ['.XXXXXXX.', 'XSXSXSXSX', 'XSXSXSXSX', 'XXXXXXXXX', 'XSXXXXXSX', 'XSSSSSSSX', '.XSSSSSX.', '..XXXXX..'],
-  sad: ['..XXXXX..', '.X.....X.', 'X..X.X..X', 'X..B....X', 'X..B....X', 'X..XXX..X', 'X.X...X.X', '.X.....X.', '..XXXXX..'],
+  // A round yellow face, eyes down, a frown; the tear runs (emoteArt).
+  sad: ['..XXXXX..', '.XYYYYYX.', 'XYXYYYXYX', 'XYXYYYXYX', 'XYYYYYYYX', 'XYYXXXYYX', 'XYXYYYXYX', '.XYYYYYX.', '..XXXXX..'],
+  // Two beamed notes; they bob to the beat (emoteArt).
+  dance: ['...XXXXXX', '...XXXXXX', '...X....X', '...X....X', '...X....X', '.XXX..XXX', 'XXXX.XXXX', '.XX...XX.'],
+  // One eye squinting under a heavy lid, the other wide under a raised brow; E: the eye, filled in by emoteArt.
+  sideeye: ['.......XXXX', '...........', 'XXXXX..XXX.', 'EEEEE.EEEEE', '.XXX..EEEEE', '.......XXX.'],
 }
 
 export const COLORS = {
@@ -140,6 +145,8 @@ export const COLORS = {
   emoteRed: 0xe8334a,
   emoteSkin: 0xf2c9a0,
   emoteTear: 0x4fb0ff,
+  emoteFace: 0xffd23a,
+  emoteWhite: 0xffffff,
   crater: 0xc9c6a8,
   star: [0xfffbe0, 0x9aa0c8],
   hills: [0x1c1430, 0x241a3c],
@@ -938,20 +945,47 @@ function lensSplats(c: Canvas, k: number, now: number, seed: number) {
 // ─── the stage ───────────────────────────────────────────────────────────────
 
 /** Pixels, row-major, width × STAGE_PX_H, every one painted. */
-/** The emote's pixels at `t`, as rows: a word from the font or its own art. Bored: the Zs come one by one. */
-function emoteRows(e: Emote, t = 0): string[] {
+/** How long the side eye looks away before the eyes snap to the rival. */
+const SIDE_EYE_SNAP = 700
+/** One beat of the victory dance. */
+const DANCE_BEAT = 260
+
+/**
+ * The emote's pixels at `t`, as rows: a word from the font or its own art; `dir`: toward the rival.
+ * Bored: the Zs come one by one. Sad: the tear runs. Dance: the notes bob. Side eye: away, then at the rival.
+ */
+export function emoteArt(e: Emote, t = 0, dir = 1): string[] {
   const art = EMOTE_ART[e]
+  if (e === 'sad') {
+    const rows = [...(art as string[])]
+    const at = 4 + (Math.floor(t / 220) % 4)
+    if (at <= 6) rows[at] = rows[at]!.slice(0, 1) + 'B' + rows[at]!.slice(2)
+    return rows
+  }
+  if (e === 'dance') {
+    const blank = '.'.repeat((art as string[])[0]!.length)
+    return Math.floor(t / DANCE_BEAT) % 2 ? [...(art as string[]), blank] : [blank, ...(art as string[])]
+  }
+  if (e === 'sideeye') {
+    // Toward: the pupil against the eye's inner side; away: against the outer.
+    const eye = t < SIDE_EYE_SNAP ? 'XXWWX' : 'XWWXX'
+    const rows = (art as string[]).map(r => r.replace(/EEEEE/g, eye))
+    return dir > 0 ? rows : rows.map(r => [...r].reverse().join(''))
+  }
   if (typeof art !== 'string') return art
   const shown = e === 'bored' ? 1 + (Math.floor(t / 380) % art.length) : art.length
   return [0, 1, 2, 3, 4].map(y => [...art].map((ch, i) => (i < shown ? GLYPHS[ch]![y]! : GLYPHS[ch]![y]!.replace(/X/g, '.'))).join('.'))
 }
+
+/** Which colour each letter of the emote art paints. */
+const INK_OF: Record<string, number> = { R: COLORS.emoteRed, S: COLORS.emoteSkin, B: COLORS.emoteTear, Y: COLORS.emoteFace, W: COLORS.emoteWhite }
 
 /**
  * A speech bubble beside the wizard, toward the middle (`dir`: which way that is), its tail
  * pointing back at them; `edgeX`: the sprite's inner edge, `headY`: the top of the head. Pops up as it starts.
  */
 function emoteBubble(c: Canvas, e: Emote, t: number, edgeX: number, headY: number, dir: number, width: number) {
-  const rows = emoteRows(e, t)
+  const rows = emoteArt(e, t, dir)
   const bw = rows[0]!.length + 4
   const bh = rows.length + 4
   const pop = t < 60 ? 2 : t < 120 ? 1 : t > EMOTE_MS - 160 ? -1 : 0
@@ -974,7 +1008,7 @@ function emoteBubble(c: Canvas, e: Emote, t: number, edgeX: number, headY: numbe
   put(c, tx - 2 * dir, by + bh + 1, COLORS.bubbleEdge)
   rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {
-      if (ch !== '.') put(c, bx + 2 + x, by + 2 + y, ch === 'R' ? COLORS.emoteRed : ch === 'S' ? COLORS.emoteSkin : ch === 'B' ? COLORS.emoteTear : COLORS.emoteInk)
+      if (ch !== '.') put(c, bx + 2 + x, by + 2 + y, INK_OF[ch] ?? COLORS.emoteInk)
     }),
   )
 }
@@ -1022,6 +1056,26 @@ function emoteMotion(e: Emote, t: number, dir: number): { lean: number; dy: numb
     case 'sad':
       // Head hung, a sob now and then.
       return m(dir * 1.5, arcHop(t % 650, 0, 120, 1))
+    case 'dance': {
+      // A jig: hips one way then the other, a hop on every beat, the staff waved on every other;
+      // then one big leap to finish.
+      if (t >= 1800) return m(0, arcHop(t, 1800, 2200, 5), true)
+      // Four steps a bar: hop left with the staff up, dip, hop right with the staff up, dip.
+      const steps = [
+        { lean: -2, dy: -2, raise: true },
+        { lean: -1, dy: 0, raise: false },
+        { lean: 2, dy: -2, raise: true },
+        { lean: 1, dy: 0, raise: false },
+      ] as const
+      const s = steps[Math.floor(t / (DANCE_BEAT / 2)) % 4]!
+      return m(s.lean, s.dy, s.raise)
+    }
+    case 'sideeye': {
+      // Turns away, all innocence; the eyes snap over with a start; then a long, slow, suspicious lean back.
+      if (t < SIDE_EYE_SNAP) return m(-dir * (t / SIDE_EYE_SNAP), 0)
+      if (t < SIDE_EYE_SNAP + 140) return m(-dir * 2.5, -1)
+      return m(-dir * (1.5 + Math.sin((t - SIDE_EYE_SNAP) / 500) * 0.5), 0)
+    }
   }
 }
 

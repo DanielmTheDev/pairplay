@@ -25,6 +25,7 @@ import {
   COATS,
   HEADS,
   headShade,
+  emoteArt,
   lookColor,
   drawPortrait,
   PORTRAIT_W,
@@ -762,9 +763,40 @@ test('emotes: bring it on is a fist in the bubble, the wizard bouncing like a bo
   expect(has(px, COLORS.bubble)).toBe(true)
 })
 
-test('emotes: sad is a frown and a blue tear', async () => {
+test('emotes: sad is a filled yellow face like the others, its tear running down', async () => {
   const px = drawStage(duel(), W, view({ emotes: { g: { emote: 'sad', t: 400 } } }))
   expect(has(px, COLORS.emoteTear)).toBe(true)
+  expect(has(px, COLORS.emoteFace)).toBe(true)
+  const tearRow = (t: number) => emoteArt('sad', t, 1).findIndex(r => r.includes('B'))
+  expect(emoteArt('sad', 0, 1).join('').split('Y').length > 20).toBe(true)
+  expect(new Set([0, 300, 600, 900].map(tearRow)).size > 1).toBe(true)
+})
+
+test('emotes: the victory dance bobs its notes and jigs side to side, staff up, a big jump to finish', async () => {
+  expect(emoteArt('dance', 0, 1).join()).not.toBe(emoteArt('dance', 300, 1).join())
+  const d = duel()
+  const top: Box = { x0: 0, x1: 14, y0: SPRITE_TOP - 4, y1: SPRITE_TOP + 5 }
+  const crop = (px: Uint32Array) => {
+    const out: number[] = []
+    for (let y = top.y0; y < top.y1; y++) for (let x = top.x0; x < top.x1; x++) out.push(px[y * W + x]!)
+    return out.join()
+  }
+  const at = (t: number) => crop(drawStage(d, W, view({ now: 5000, emotes: { h: { emote: 'dance', t } } })))
+  // Left on one beat, right on the next: three different poses over a few beats.
+  expect(new Set([200, 330, 460, 590, 720].map(at)).size >= 3).toBe(true)
+})
+
+test('emotes: side eye looks away, then the eyes snap to the rival, whichever side they stand', async () => {
+  const pupilsRight = (rows: string[]) => rows.some(r => r.includes('XWWXX'))
+  const pupilsLeft = (rows: string[]) => rows.some(r => r.includes('XXWWX'))
+  // Host: the rival is to the right.
+  expect(pupilsLeft(emoteArt('sideeye', 200, 1))).toBe(true)
+  expect(pupilsRight(emoteArt('sideeye', 1200, 1))).toBe(true)
+  // Guest: mirrored.
+  expect(pupilsRight(emoteArt('sideeye', 200, -1))).toBe(true)
+  expect(pupilsLeft(emoteArt('sideeye', 1200, -1))).toBe(true)
+  const px = drawStage(duel(), W, view({ emotes: { h: { emote: 'sideeye', t: 1200 } } }))
+  expect(has(px, COLORS.emoteWhite)).toBe(true)
 })
 
 test('look: the head is always a shade darker than its colour, so one colour for both still shows two', async () => {
