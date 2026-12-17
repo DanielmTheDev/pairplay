@@ -38,6 +38,7 @@ import { TOUR_STEPS, noteVisit, tourDone, tourDue, type TourStep } from './tour'
 import { blit } from './pixels'
 import { connect } from './ws'
 import { swatchHex } from './swatch'
+import { splitName } from './names'
 import { TITLE_COLS, drawTitle } from './title'
 import { shareInvite } from './share'
 
@@ -632,6 +633,13 @@ function bookHtml() {
   </div>`
 }
 
+/** Whether an element's text runs over more than one line. */
+function wraps(el: Element) {
+  const r = document.createRange()
+  r.selectNodeContents(el)
+  return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size > 1
+}
+
 /** Everything but the canvases, rebuilt when something changed. */
 function renderText(playing: boolean) {
   const l = link!
@@ -649,21 +657,22 @@ function renderText(playing: boolean) {
   )
   const ids = Object.keys(g.players)
   // One line under the stage: each name on its wizard's side, in its coat color.
-  set(
-    'players',
+  // A long name wraps, always shown whole; when one wraps, both break, evenly, so they match.
+  const players = (split: boolean) =>
     Object.entries(g.players)
       .map(([id, p]) => {
         const left = id === ids[0]
         const color = lookColor(p.look) ?? (left ? 'var(--host)' : 'var(--guest)')
         const state = playing || g.winner || !p.picked ? '' : '✦'
-        // Mana shows under the wizard already; a long name wraps, always shown whole.
-        const name = `<b class="pname" style="color:${color}" title="${esc(p.name)}">${esc(p.name)}</b>`
+        const shown = split ? splitName(p.name).map(esc).join('<br>') : esc(p.name)
+        const name = `<b class="pname" style="color:${color}" title="${esc(p.name)}">${shown}</b>`
         const chips = cooldownChips(p)
         const rest = (state ? `<span class="dim">${state}</span>` : '') + (chips ? `<span class="chips">${chips}</span>` : '')
         return `<div class="${left ? 'left' : 'right'}">${name}${rest}</div>`
       })
-      .join(''),
-  )
+      .join('')
+  set('players', players(false))
+  if ([...document.querySelectorAll('#players .pname')].some(wraps)) set('players', players(true))
   // Starting over mid-duel: asked, or asked of me.
   const asker = g.restart
   const seatedMe = !!g.players[l.me]
@@ -855,9 +864,11 @@ setInterval(frame, FRAME_MS)
 // The cards follow the page's width: redraw them when it crosses the breakpoint.
 addEventListener('resize', () => {
   const next = cardLayout()
-  if (next.cols === layout.cols) return
-  layout = next
-  hover = null
+  if (next.cols !== layout.cols) {
+    layout = next
+    hover = null
+  }
+  // The names may wrap, or stop wrapping, at the new width.
   dirty = true
 })
 
