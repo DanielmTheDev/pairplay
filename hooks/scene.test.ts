@@ -763,6 +763,19 @@ test('emotes: bring it on is a fist in the bubble, the wizard bouncing like a bo
   expect(has(px, COLORS.bubble)).toBe(true)
 })
 
+test('emotes: respect is a red heart with an ink outline and a shine, as big as the fist and the face', async () => {
+  const art = emoteArt('love', 0, 1)
+  const all = art.join('')
+  expect(art.length).toBeGreaterThanOrEqual(7)
+  expect(all.split('R').length).toBeGreaterThan(15)
+  expect(all).toContain('W')
+  // Ink all round: every row's first and last painted pixel is ink.
+  for (const r of art) {
+    const painted = r.replace(/\.+$/, '').replace(/^\.+/, '')
+    if (painted) expect([painted[0], painted.at(-1)]).toEqual(['X', 'X'])
+  }
+})
+
 test('emotes: sad is a filled yellow face like the others, its tear running down', async () => {
   const px = drawStage(duel(), W, view({ emotes: { g: { emote: 'sad', t: 400 } } }))
   expect(has(px, COLORS.emoteTear)).toBe(true)

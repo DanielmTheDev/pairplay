@@ -40,7 +40,8 @@ const EMOTE_ART: Record<Emote, string[] | string> = {
   gg: 'GG',
   taunt: 'EZ',
   bored: 'ZZZ',
-  love: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'],
+  // A heart, outlined and shining like the fist and the face.
+  love: ['.XX...XX.', 'XRRX.XRRX', 'XRWRXRRRX', 'XRRRRRRRX', '.XRRRRRX.', '..XRRRX..', '...XRX...', '....X....'],
   bring: ['.XXXXXXX.', 'XSXSXSXSX', 'XSXSXSXSX', 'XXXXXXXXX', 'XSXXXXXSX', 'XSSSSSSSX', '.XSSSSSX.', '..XXXXX..'],
   // A round yellow face, eyes down, a frown; the tear runs (emoteArt).
   sad: ['..XXXXX..', '.XYYYYYX.', 'XYXYYYXYX', 'XYXYYYXYX', 'XYYYYYYYX', 'XYYXXXYYX', 'XYXYYYXYX', '.XYYYYYX.', '..XXXXX..'],

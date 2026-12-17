@@ -483,7 +483,7 @@ function toggleEmotes(open = !emoting) {
 async function sendEmote(e: Emote) {
   toggleEmotes(false)
   if (!link) return
-  if (!(await link.emote(e))) flash = link.duel.players[link.me] ? 'not so fast: one emote at a time' : 'only the two wizards emote'
+  if (!(await link.emote(e))) flash = 'only the two wizards emote'
   dirty = true
 }
 

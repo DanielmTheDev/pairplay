@@ -20,8 +20,6 @@ export const EMOTE_INFO: Record<Emote, { label: string; emoji: string }> = {
 
 /** How long one plays on the stage. */
 export const EMOTE_MS = 2600
-/** The least time between two from the same wizard. */
-export const EMOTE_GAP_MS = 1200
 
 export function isEmote(raw: unknown): raw is Emote {
   return typeof raw === 'string' && (EMOTES as readonly string[]).includes(raw)

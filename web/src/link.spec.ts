@@ -289,16 +289,18 @@ test('an emote reaches the other player and plays on both stages', async () => {
   expect(host.frame(clock.now()).view.emotes).toBeUndefined()
 })
 
-test('emotes: not too often, not from a watcher, nothing made up', async () => {
+test('emotes: spammed, each one replaces the last; not from a watcher, nothing made up', async () => {
   const { clock, relay, host, guest } = pair()
   const code = host.host()
   guest.join(code)
   clock.advance(1500)
   await flush()
   expect(await guest.emote('gg')).toBe(true)
-  expect(await guest.emote('gg')).toBe(false)
-  clock.advance(1500)
-  expect(await guest.emote('gg')).toBe(true)
+  clock.advance(100)
+  expect(await guest.emote('laugh')).toBe(true)
+  await flush()
+  expect(guest.frame(clock.now()).view.emotes).toEqual({ g: { emote: 'laugh', t: 0 } })
+  expect(host.frame(clock.now()).view.emotes?.g?.emote).toBe('laugh')
   const third = player('x', 'carl', clock, relay)
   third.join(code)
   clock.advance(1500)

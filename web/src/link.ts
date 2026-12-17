@@ -7,7 +7,7 @@ import type { Action, ChaosEvent, Conn, Duel, Look, LogLine, Peer } from '../../
 import { CHAOS_INFO, INITIAL_DUEL, acceptSnapshot, applyIntent, isChaosEvent, seat, summary, whyNot, type Intent } from '../../hooks/game'
 import { PING_MS, PROTOCOL, livePeers, makeRoomCode, normalizeRoomCode, parseLine, retryDelay, type Envelope } from '../../hooks/protocol'
 import { CHAOS_MS, roundMs, type StageView } from '../../hooks/scene'
-import { EMOTE_GAP_MS, EMOTE_MS, isEmote, type Emote } from '../../hooks/emotes'
+import { EMOTE_MS, isEmote, type Emote } from '../../hooks/emotes'
 
 export type Clock = {
   now(): number
@@ -147,12 +147,10 @@ export class Link {
     this.changed()
   }
 
-  /** Plays an emote on both stages; false: not seated, or too soon after the last. */
+  /** Plays an emote on both stages, replacing the one playing; false: not seated. */
   async emote(e: Emote) {
     if (!this.room || !this.duel.players[this.me]) return false
     const now = this.d.clock.now()
-    const last = this.emotes[this.me]
-    if (last && now - last.t0 < EMOTE_GAP_MS) return false
     this.emotes = { ...this.emotes, [this.me]: { emote: e, t0: now } }
     this.changed()
     void this.send('emote', { emote: e, at: now })
